@@ -1,0 +1,88 @@
+# working_dir and input are relative to this configuration file.
+working_dir: "."
+input: "1_input_samples/samples.csv"  # A CSV, or a FASTQ path or list for one sample.
+sample_name: null  # Direct FASTQ input only. Defaults to the first FASTQ basename.
+temp_dir: temp  # Relative to working_dir.
+filesystem_delay: 1  # Seconds before and after each shell job, for network filesystems.
+
+execution:
+  # Command-line options override these settings.
+  cores: 16
+  keep_going: true
+  latency_wait: 60
+  dry_run: false
+
+read_qc:
+  trimming: porechop_abi  # porechop_abi or "off".
+  filtering: filtlong    # filtlong or "off".
+  porechop_args: ""
+  filtlong:
+    min_mean_q: 10
+    min_length: 1000
+    keep_percent: 95
+
+autocycler:
+  # Choose any combination of the supported assemblers.
+  selected_assemblers: [plassembler, raven, myloasm, miniasm, flye, metamdbg]
+  assembly_timeout: 4h
+  read_type: ont_r10
+  min_depth_rel: 0.1  # Fraction of the longest contig's read depth.
+  min_depth_abs: null # Optional absolute read depth filter.
+
+  genome_size:
+    bp: null       # Estimate with Raven when no genome size is supplied.
+    args: ""       # Additional Raven arguments for genome size estimation.
+
+  subsample:
+    count: 2
+    min_read_depth: 25.0
+    seed: 0
+
+  # Extra assembler arguments are passed through autocycler helper --args.
+  # A null timeout inherits assembly_timeout.
+  # Optional min_depth_rel and min_depth_abs entries can override the common filters.
+  assemblers:
+    plassembler:
+      timeout: null
+      args: ""  # Example: "--depth_filter 0.1"
+      cluster_weight: 3
+    raven:
+      timeout: null
+      args: ""  # Example: "--polishing-rounds 3"
+    myloasm:
+      timeout: null
+      args: ""  # Example: "--min-ol 1000"
+    miniasm:
+      timeout: null
+      args: ""  # Example: "-s 3000"
+    flye:
+      timeout: null
+      args: ""  # Example: "--iterations 2 --min-overlap 3000"
+      consensus_weight: 2
+    metamdbg:
+      timeout: null
+      args: ""  # Example: "--min-contig-length 1000"
+
+  compress:
+    kmer: 51
+    max_contigs: 25
+
+  cluster:
+    cutoff: 0.2
+    min_assemblies: null  # Automatic threshold when null.
+    max_contigs: 25
+    manual: null          # Optional comma-separated tree node numbers.
+
+  trim:
+    min_identity: 0.75
+    max_unitigs: 5000
+    mad: 5.0
+
+  combine:
+    depth_kmer: 19
+
+polishing:
+  tool: "off"  # "off" exports the Autocycler consensus. medaka exports the polished FASTA.
+  medaka:
+    model: r1041_e82_400bps_bacterial_methylation
+    args: ""

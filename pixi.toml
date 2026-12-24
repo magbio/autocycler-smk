@@ -1,0 +1,55 @@
+[workspace]
+name = "autocycler-smk"
+version = "0.1.0"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[dependencies]
+autocycler = ">=0.7.0,<1"
+bash = "*"
+coreutils = "*"
+dnaapler = ">=1.0.1,<2"
+filtlong = ">=0.3.1,<0.4"
+flye = ">=2.9.6"
+metamdbg = ">=1.4"
+miniasm = ">=0.3"
+minimap2 = ">=2.31"
+minipolish = ">=0.2.1"
+myloasm = ">=0.6.0"
+pigz = "*"
+plassembler = ">=1.8.3"
+pyyaml = "*"
+racon = ">=1.5.0"
+raven-assembler = ">=1.8.3"
+samtools = "*"
+sed = "*"
+seqkit = ">=2.6.1"
+snakemake-minimal = ">=9,<10"
+
+[activation.env]
+PLASSEMBLER_DB = "$PIXI_PROJECT_ROOT/plassembler_db"
+
+[feature.porechop.dependencies]
+porechop_abi = "==0.5.0"
+
+[feature.medaka.dependencies]
+medaka = "==2.2.1"
+pytorch = { version = "*", build = "cpu*" }
+minimap2 = ">=2.31"
+samtools = "*"
+
+[feature.figures.dependencies]
+python = "3.12.*"
+librsvg = "*"
+
+[feature.figures.pypi-dependencies]
+snakevision = "==1.1.0"
+
+[environments]
+porechop = { features = ["porechop"], no-default-feature = true }
+medaka = { features = ["medaka"], no-default-feature = true }
+figures = { features = ["figures"], no-default-feature = true }
+
+[tasks]
+plassembler-db = "bash workflow/setup_plassembler_db.sh"
+autocycler-smk = "python workflow/autocycler-smk.py"

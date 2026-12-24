@@ -22,6 +22,8 @@
 <path d="M831.0,568.0 L888.0,568.0 Q903.0,568.0 913.6,557.4 L1099.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M627.0,364.0 L820.4,557.4 Q831.0,568.0 846.0,568.0 L888.0,568.0 Q903.0,568.0 913.6,557.4 L1099.0,372.0" fill="none" stroke="#AD6330" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="150.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="150.0" y="412.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Downsample</text>
+<text x="150.0" y="429.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">SeqKit · 300× cap</text>
 <text x="150.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle"> </text>
 <circle cx="522.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="522.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Genome size</text>
@@ -58,7 +60,7 @@
 <text x="1710.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Final FASTA</text>
 <circle cx="1595.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="1595.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Medaka</text>
-<text x="1595.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Off by default</text>
+<text x="1595.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">On by default</text>
 <circle cx="867.0" cy="160.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="867.0" y="126.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Flye × 2</text>
 <text x="867.0" y="143.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Consensus weight 2</text>

@@ -25,9 +25,11 @@ lines:
     row: 0
     to: none
     stations:
-      # This unlabeled junction starts the optional preprocessing branch.
-      - name: ' '
+      - name: Downsample
+        tool: SeqKit · 300× cap
+        rule: run_seqkit_sample
         x: 150
+        label: below
       - name: Genome size
         tool: Raven
         rule: autocycler_genome_size
@@ -44,7 +46,7 @@ lines:
     name: Optional step
     color: '#A54761'
     row: -1
-    from: {line: assembly, station: ' '}
+    from: {line: assembly, station: Downsample}
     to: {line: assembly, station: Genome size}
     stations:
       - name: Adapter trim
@@ -106,7 +108,7 @@ lines:
     to: {line: consensus, station: Final FASTA}
     stations:
       - name: Medaka
-        tool: Off by default
+        tool: On by default
         rule: medaka_polish
         x: 1595
         label: above

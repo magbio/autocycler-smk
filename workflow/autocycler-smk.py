@@ -205,7 +205,7 @@ def main():
 
     polishing_group = parser.add_argument_group("Consensus polishing")
     polishing_group.add_argument("--medaka_polishing", choices=("on", "off"),
-                                 help="Polish the Autocycler consensus with Medaka (default: off)")
+                                 help="Polish the Autocycler consensus with Medaka (default: on)")
     polishing_group.add_argument("--medaka-polishing", choices=("on", "off"), help=argparse.SUPPRESS)
     polishing_group.add_argument("--polishing", dest="medaka_polishing", choices=("on", "off"),
                                  type=lambda value: "on" if value == "medaka" else value, help=argparse.SUPPRESS)
@@ -261,10 +261,14 @@ def main():
                 read_qc["filtlong"][key] = value
         if read_qc["filtering"] == "filtlong" and not 0 < float(read_qc["filtlong"]["keep_percent"]) < 100:
             raise ValueError("Filtlong keep_percent must be greater than 0 and less than 100")
+        max_depth = read_qc.setdefault("max_depth", 300)
+        if max_depth is not None and (type(max_depth) not in (int, float) or not 0 < max_depth < math.inf):
+            raise ValueError("read_qc.max_depth must be a positive number or null")
+        read_qc["assumed_genome_size"] = parse_genome_size(read_qc.get("assumed_genome_size")) or 5000000
         polishing = config["polishing"]
         if args.medaka_polishing is not None:
             polishing["tool"] = args.medaka_polishing
-        polishing["tool"] = select_tool(polishing.get("tool", "off"), "medaka")
+        polishing["tool"] = select_tool(polishing.get("tool", "medaka"), "medaka")
         for key in ("model", "threads", "args"):
             value = getattr(args, f"medaka_{key}")
             if value is not None:
@@ -348,6 +352,8 @@ def main():
         emit(f"Samples: {len(samples)}", log)
         emit(f"Assemblers: {', '.join(selected_assemblers)}", log)
         emit(f"Read subsets per assembler: {subset_count}", log)
+        emit("Raw read depth cap: " + ("off" if max_depth is None else
+             f"{max_depth:g}x (assuming {read_qc['assumed_genome_size']} bp where no genome size is supplied)"), log)
         emit(f"Adapter trimming: {read_qc['trimming']}", log)
         emit(f"Read filtering: {read_qc['filtering']}", log)
         emit(f"Consensus polishing: {polishing['tool']}", log)

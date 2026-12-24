@@ -3,6 +3,7 @@
 __pycache__/
 plassembler_db/
 temp/
+1_input_samples/
 results/
 2_results_per_sample/
 3_results_all_samples/

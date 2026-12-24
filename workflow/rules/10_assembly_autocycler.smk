@@ -1,11 +1,19 @@
-# Assembly stages adapted from Ryan Wick's Autocycler workflow (GPL-3.0).
+# SPDX-License-Identifier: GPL-3.0-only
+# Assembly stages adapted from Ryan Wick's autocycler_full.sh, Copyright 2025 Ryan Wick (GPL-3.0).
+# https://github.com/rrwick/Autocycler
+# This file stays under GPL-3.0, see LICENSES/GPL-3.0.txt. The rest of autocycler-smk is BSD-3-Clause.
 from pathlib import Path
 from assembly_selection import SUPPORTED_ASSEMBLERS, get_selected_assemblers, get_subsample_count
 from sample_sheet import parse_genome_size
 
 
 autocycler_settings = config.get("autocycler", {})
-autocycler_threads = min(100, int(autocycler_settings.get("threads_per_assembly", 4)))
+# Each assembler gets a quarter of the cores above 16 cores, and 4 threads otherwise.
+# The launcher stores its --cores value in execution.cores.
+autocycler_threads = autocycler_settings.get("threads_per_assembly")
+if autocycler_threads is None:
+    autocycler_threads = max(4, int(config.get("execution", {}).get("cores", 16)) // 4)
+autocycler_threads = min(100, int(autocycler_threads))
 autocycler_read_type = autocycler_settings.get("read_type", "ont_r10")
 autocycler_timeout = autocycler_settings.get("assembly_timeout", "4h")
 genome_size_settings = autocycler_settings.get("genome_size", {})

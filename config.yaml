@@ -16,14 +16,18 @@ read_qc:
   trimming: porechop_abi  # porechop_abi or "off".
   filtering: filtlong    # filtlong or "off".
   porechop_args: ""
+  max_depth: 300                # Randomly downsample raw reads above this depth. null keeps all reads.
+  assumed_genome_size: 5000000  # Sets the depth cap for samples without a supplied genome size.
   filtlong:
     min_mean_q: 10
-    min_length: 1000
+    min_length: 500
     keep_percent: 95
+    length_weight: 0  # 0 ranks reads by quality only. Higher values favour long reads and discard small-plasmid reads.
 
 autocycler:
   # Choose any combination of the supported assemblers.
   selected_assemblers: [plassembler, raven, myloasm, miniasm, flye, metamdbg]
+  threads_per_assembly: null  # Threads per assembler. null uses a quarter of the cores, and at least 4.
   assembly_timeout: 4h
   read_type: ont_r10
   min_depth_rel: 0.1  # Fraction of the longest contig's read depth.
@@ -39,27 +43,33 @@ autocycler:
     seed: 0
 
   # Extra assembler arguments are passed through autocycler helper --args.
-  # A null timeout inherits assembly_timeout.
+  # A null threads or timeout inherits threads_per_assembly or assembly_timeout.
   # Optional min_depth_rel and min_depth_abs entries can override the common filters.
   assemblers:
     plassembler:
+      threads: null
       timeout: null
       args: ""  # Example: "--depth_filter 0.1"
       cluster_weight: 3
     raven:
+      threads: null
       timeout: null
       args: ""  # Example: "--polishing-rounds 3"
     myloasm:
+      threads: null
       timeout: null
       args: ""  # Example: "--min-ol 1000"
     miniasm:
+      threads: null
       timeout: null
       args: ""  # Example: "-s 3000"
     flye:
+      threads: null
       timeout: null
       args: ""  # Example: "--iterations 2 --min-overlap 3000"
       consensus_weight: 2
     metamdbg:
+      threads: null
       timeout: null
       args: ""  # Example: "--min-contig-length 1000"
 
@@ -82,7 +92,7 @@ autocycler:
     depth_kmer: 19
 
 polishing:
-  tool: "off"  # "off" exports the Autocycler consensus. medaka exports the polished FASTA.
+  tool: medaka  # medaka exports the polished FASTA. "off" exports the Autocycler consensus.
   medaka:
     model: r1041_e82_400bps_bacterial_methylation
     args: ""

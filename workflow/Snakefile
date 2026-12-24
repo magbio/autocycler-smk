@@ -50,7 +50,7 @@ def get_autocycler_reads(wildcards):
 
 include: "rules/10_assembly_autocycler.smk"
 
-polishing_tool = select_tool(config.get("polishing", {}).get("tool", "off"), "medaka")
+polishing_tool = select_tool(config.get("polishing", {}).get("tool", "medaka"), "medaka")
 include: "rules/20_polishing_medaka.smk"
 
 

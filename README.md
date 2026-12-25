@@ -4,7 +4,7 @@
 
 **ONT-only bacterial genome assembly with Snakemake and Autocycler.**
 
-The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally downsamples deeply sequenced samples, trims sequencing adapters and filters reads by length and quality, and builds a consensus genome from multiple long-read assembly attempts. Each sample is processed independently. By default, six assemblers run on two read subsets, and Autocycler reconciles their contigs to recover chromosomes and plasmids. Medaka then polishes the consensus. The assembler set and subset count are configurable, and polishing can be switched off.
+The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally downsamples deeply sequenced samples, trims sequencing adapters and filters reads by length and quality, and builds a consensus genome from multiple long-read assembly attempts. Each sample is processed independently. By default, six assemblers run on two read subsets, and Autocycler reconciles their contigs to recover chromosomes and plasmids. Medaka then polishes the consensus, and contigs of the ONT control strand DCS are removed. The assembler set and subset count are configurable, and polishing and DCS removal can be switched off.
 
 1. [Workflow overview](#1-workflow-overview)
 2. [Installation](#2-installation)
@@ -21,12 +21,12 @@ The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally d
 
 Each sample starts with demultiplexed ONT reads from one or more FASTQ files. Give FASTQ files directly for one sample, or use a sample CSV for multiple samples. Snakemake schedules the same workflow independently for each sample.
 
-[![ONT workflow with optional read downsampling, adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, and Medaka polishing](docs/figures/workflow.png)](docs/figures/workflow.svg?raw=true)
+[![ONT workflow with optional read downsampling, adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, Medaka polishing and DCS removal](docs/figures/workflow.png)](docs/figures/workflow.svg?raw=true)
 
 1. **Prepare the reads.** Rasusa randomly downsamples raw reads above 300× depth, Porechop_ABI trims adapters, and Filtlong filters reads by length and quality. All three steps are on by default and can be switched independently with `--downsampling`, `--trimming` and `--filtering`.
 2. **Generate draft assemblies.** Autocycler uses the supplied genome size or estimates it with Raven, then generates two read subsets by default. Each of the six assemblers in the figure processes both subsets, giving 12 draft attempts per sample. Use `--assemblers` and `--subsamples` to change this.
 3. **Build the consensus.** Autocycler compresses the usable drafts into a shared graph, groups similar contigs, then trims and resolves each cluster that passes quality checks. It combines the resolved graphs into the sample consensus and uses the preprocessed reads to estimate depth.
-4. **Export the final assembly.** By default, Medaka uses the preprocessed reads to polish the Autocycler consensus before export. With `--medaka_polishing off`, the final FASTA is the Autocycler consensus.
+4. **Export the final assembly.** By default, Medaka uses the preprocessed reads to polish the Autocycler consensus, and contigs of the ONT control strand DCS (phage lambda) are removed before export. Switch these steps off with `--medaka_polishing off` and `--dcs-removal off`.
 
 Final FASTAs are collected in `3_results_all_samples/0_final_assembly/`. The cohort summary and sample status table are described in [Results and interpretation](#6-results-and-interpretation).
 
@@ -141,6 +141,8 @@ By default, Medaka polishes the Autocycler consensus with the preprocessed ONT r
 pixi run --locked autocycler-smk -i reads.fastq.gz -o results --medaka_polishing off
 ```
 
+Contigs of the ONT control strand DCS are removed from the final assembly by default (see [section 4.6](#46-removal-of-the-dcs-control-strand)). Use `--dcs-removal off` to keep them.
+
 For finer control, set the thresholds under `read_qc.filtlong` in your YAML file or override them on the command line.
 
 ```bash
@@ -230,12 +232,13 @@ snakemake --cores 4 --sdm conda --directory .test
 | `--trimming {on,off}` | Trim adapters with Porechop_ABI | on |
 | `--filtering {on,off}` | Filter reads with Filtlong | on |
 | `--medaka_polishing {on,off}` | Polish the Autocycler consensus with Medaka | on |
+| `--dcs-removal {on,off}` | Remove contigs of the ONT control strand DCS (phage lambda) | on |
 | `--configfile` | YAML file overriding the standard settings | Bundled `config/config.yaml` |
 | `--dry-run`, `--no-dry-run` | Preview the scheduled work | Disabled |
 | `--version` | Display the workflow version | |
 | `--help` | Display CLI help | |
 
-The [command-line wrapper](bin/autocycler-smk.py) supplies the sample sheet and output directory to the [Snakefile](workflow/Snakefile), which includes the read-quality, assembly and polishing rules. Its fixed Snakemake options are in the [default profile](profiles/default/config.yaml).
+The [command-line wrapper](bin/autocycler-smk.py) supplies the sample sheet and output directory to the [Snakefile](workflow/Snakefile), which includes the read-quality, assembly, polishing and DCS removal rules. Its fixed Snakemake options are in the [default profile](profiles/default/config.yaml).
 
 Existing commands using `--samples` and configuration files using `samples` are also accepted.
 
@@ -245,13 +248,31 @@ Existing commands using `--samples` and configuration files using `samples` are 
 
 The [read-quality rules](workflow/rules/00_read_quality.smk) perform the following steps for each sample. When a sample has several FASTQs, SeqKit first pools them into one file.
 
-1. **Rasusa** randomly downsamples the raw reads when they exceed 300 times the genome size. The workflow uses the genome size supplied for the sample, or assumes 5 Mb when none is given, which gives a cap of 1.5 Gb. Samples below the cap keep all their reads. Random selection retains the read-length distribution, so reads from small plasmids are kept in proportion. Change the cap with `--max-depth` or `read_qc.max_depth`. To skip this step and keep all reads, use `--downsampling off` or set `read_qc.downsampling` to `"off"`.
+1. **Rasusa** randomly downsamples the raw reads when they exceed 300 times the genome size. The workflow uses the genome size supplied for the sample, or assumes 5 Mb when none is given, which gives a cap of 1.5 Gb. Samples below the cap keep all their reads. Change the cap with `--max-depth` or `read_qc.max_depth`. To skip this step and keep all reads, use `--downsampling off` or set `read_qc.downsampling` to `"off"`.
 2. **Porechop_ABI** searches for sequencing adapters and trims the reads. SeqKit then assigns distinct identifiers where necessary, for example to the two parts of a read that Porechop_ABI has split.
 3. **Filtlong** ranks reads by their FASTQ-derived quality. The default configuration applies a minimum length of 500 bp, a mean-quality threshold of 10, and a 95% keep fraction. Read length is left out of the ranking (`length_weight: 0`) because Filtlong's standard length weighting removes the shortest reads first, including those from small plasmids. Pigz compresses the filtered reads to `filtered.fastq.gz`.
 
 In Filtlong 0.3.1, `min_mean_q` is expressed on a 0–100 mean-quality scale derived from FASTQ base correctness probabilities. A value of 10 is a permissive threshold on that scale. The quality ranking still affects the selected subset. See the [Filtlong documentation](https://github.com/rrwick/Filtlong) and [mean-quality calculation](https://github.com/rrwick/Filtlong/blob/v0.3.1/src/read.cpp).
 
 When downsampling is disabled, all reads go directly to adapter trimming. When adapter trimming is disabled, SeqKit still assigns distinct read identifiers. When filtering is disabled, the reads are compressed without applying the Filtlong thresholds. The resulting FASTQ is used by subsequent assembly stages.
+
+#### Why Rasusa runs first, and why not Filtlong
+
+Filtlong can also reduce reads to a target size (`--target_bases`). The workflow uses Rasusa for this, as the first step, for two reasons:
+
+- **Random selection keeps the mix of reads.** Rasusa picks reads at random, so all read lengths keep the same share. Filtlong ranks the reads and keeps the best ones. With its default settings it prefers long reads, which removes the short reads that come from small plasmids. Without the length weighting, it favours shorter reads instead.
+- **Later steps have less to do.** Adapter trimming is one of the slower preparation steps. Downsampling first means that only the reads that are needed get trimmed and filtered. Filtlong runs after trimming, so all reads would have to be trimmed first.
+
+The table shows the share of reads kept when one isolate was downsampled from 515× to 300× with each method.
+
+| Read length | Rasusa | Filtlong, default | Filtlong, `--length_weight 0` |
+|---|---:|---:|---:|
+| Below 2 kb | 58% | 0% | 77% |
+| 2–5 kb | 58% | 0% | 78% |
+| 5–10 kb | 58% | 0% | 75% |
+| 10 kb and longer | 59% | 70% | 60% |
+
+Filtlong is still used after trimming for what it does best: removing the reads with the lowest quality.
 
 ### 4.2 Genome size estimation and read subsampling
 
@@ -294,7 +315,7 @@ The quality of the Autocycler consensus reflects the input assemblies and the co
 
 ### 4.5 Medaka consensus polishing
 
-Medaka is on by default. It aligns the preprocessed ONT read set to the Autocycler consensus and applies the configured neural-network model to polish the nucleotide sequence. The polished FASTA is exported as the final assembly, while the initial consensus FASTA and graph remain available in the per-sample results.
+Medaka is on by default. It aligns the preprocessed ONT read set to the Autocycler consensus and applies the configured neural-network model to polish the nucleotide sequence. The polished FASTA continues to DCS removal and export, while the initial consensus FASTA and graph remain available in the per-sample results.
 
 To polish existing assemblies independently of the assembly workflow, supply a folder containing FASTAs named for the sample IDs and a CSV listing the corresponding ONT reads.
 
@@ -305,6 +326,17 @@ pixi run --locked python bin/medaka_correct_assemblies.py \
 ```
 
 Add `--sample ID` to polish selected samples. The script uses the reads listed in the CSV before workflow downsampling, trimming, filtering, or subsampling. It saves each corrected FASTA and its log in the separate output directory. Working files are retained in `<outdir>/temp` or the location specified by `--temp-dir`. On retry, existing corrected FASTAs are kept. Use a new output directory to compare a different Medaka model.
+
+### 4.6 Removal of the DCS control strand
+
+Some ONT library kits add the DNA control strand (DCS), a 3.6 kb fragment of phage lambda, as a positive control. Its reads can assemble into an extra contig that is not part of the isolate. The [DCS removal rules](workflow/rules/25_dcs_removal.smk) take such contigs out of the polished assembly, or out of the Autocycler consensus when polishing is off.
+
+1. minimap2 (`-x asm5`) aligns the contigs to the [DCS sequence](workflow/resources/DCS.fasta).
+2. Contigs that consist of DCS to at least 50% are removed with SeqKit. Change the percentage with `dcs_removal.min_dcs_percent`.
+
+The share of DCS in the whole contig decides, not the contig length. Contigs with several DCS copies are therefore also removed. Chromosomes with a lambda prophage, complete lambda phages, and plasmids with a short lambda-like region are kept.
+
+The removed contigs are saved in `4_dcs_removal/dcs_contigs.fasta`, and the column `dcs_contigs_removed` in `assembly_summary.tsv` gives their number. A sample fails at this step if its assembly contains nothing but DCS. The approach is adapted from [nanobacta](https://gitlab.com/FLI_Bioinfo/nanobacta).
 
 ## 5. Configuration
 
@@ -346,9 +378,16 @@ results/
 │       │   ├── clustering.yaml
 │       │   ├── joblog.tsv
 │       │   └── logs/
-│       └── 3_medaka_polishing/       # unless Medaka is off
-│           ├── medaka_assembly.fasta
-│           └── medaka.log
+│       ├── 3_medaka_polishing/       # unless Medaka is off
+│       │   ├── medaka_assembly.fasta
+│       │   └── medaka.log
+│       └── 4_dcs_removal/            # unless DCS removal is off
+│           ├── assembly_without_dcs.fasta
+│           ├── dcs_contigs.fasta     # removed contigs, empty if there are none
+│           ├── dcs_contigs.txt
+│           ├── dcs_alignments.paf
+│           ├── minimap2.log
+│           └── seqkit.log
 ├── 3_results_all_samples/
 │   ├── 0_final_assembly/
 │   │   └── <sample>.fasta
@@ -373,9 +412,9 @@ With `--temp-dir` set, the working files appear under the supplied directory in 
 
 ### 6.2 Final assemblies and metrics
 
-Use `3_results_all_samples/0_final_assembly/<sample>.fasta` for downstream genomic analyses. The final FASTA contains the Medaka-polished consensus by default, or the Autocycler consensus when polishing is off. Inspect the associated Autocycler GFA to examine graph topology, especially when consensus components remain unresolved.
+Use `3_results_all_samples/0_final_assembly/<sample>.fasta` for downstream genomic analyses. The final FASTA contains the Medaka-polished consensus by default, or the Autocycler consensus when polishing is off, without DCS contigs. Inspect the associated Autocycler GFA to examine graph topology, especially when consensus components remain unresolved.
 
-The cohort-wide `assembly_summary.tsv` contains one row per successfully completed or verified sample. It combines SeqKit statistics from the exported FASTA with the Autocycler consensus and clustering metrics, including the selected polishing tool, assembly length, number of sequences, N50, L50, largest sequence, GC content, N bases, resolution status, cluster topology counts, length-weighted mean cluster read depth, clustering score and successful or failed draft assembly attempts. When Medaka is enabled, the FASTA statistics describe the polished sequence and the graph metrics describe the preceding Autocycler consensus. Individual cluster metrics are available in the corresponding per-sample `autocycler_assembly.yaml`. Missing source metadata is recorded as `NA`.
+The cohort-wide `assembly_summary.tsv` contains one row per successfully completed or verified sample. It combines SeqKit statistics from the exported FASTA with the Autocycler consensus and clustering metrics, including the selected polishing tool, assembly length, number of sequences, N50, L50, largest sequence, GC content, N bases, resolution status, cluster topology counts, length-weighted mean cluster read depth, clustering score, successful or failed draft assembly attempts and the number of removed DCS contigs. The FASTA statistics describe the exported sequence, after polishing and DCS removal. The graph and cluster metrics describe the preceding Autocycler consensus, so they still include DCS. Individual cluster metrics are available in the corresponding per-sample `autocycler_assembly.yaml`. Missing source metadata is recorded as `NA`.
 
 | Output | Interpretation |
 |---|---|
@@ -383,6 +422,7 @@ The cohort-wide `assembly_summary.tsv` contains one row per successfully complet
 | `clustering.tsv` and `clustering.yaml` | Support for candidate genomic components across the input draft assemblies and cluster QC results |
 | `joblog.tsv` | Assembler name, subset, exit code and directory of the assembly attempt |
 | `medaka_assembly.fasta` | Polished consensus, produced unless Medaka is off |
+| `dcs_contigs.fasta` | DCS contigs removed from the final assembly |
 | `subsample.yaml` | Input reads and bases, read subset sizes and associated metrics |
 | `logs/trim_*.log`, `logs/resolve_*.log` | Evidence used for overlap trimming and consensus path resolution |
 
@@ -437,6 +477,7 @@ autocycler-smk/
 │   ├── Snakefile
 │   ├── rules/                       # One file per workflow stage
 │   ├── scripts/                     # Python modules used by the rules and commands
+│   ├── resources/                   # DCS reference sequence
 │   ├── envs/                        # Conda environments
 │   └── schemas/                     # Checks and describes the settings
 ├── .test/                           # Small simulated test case
@@ -452,6 +493,7 @@ autocycler-smk/
 - The assembly stages and weighting are adapted from Ryan Wick’s Autocycler workflow. [Autocycler documentation](https://github.com/rrwick/Autocycler/wiki) and [upstream assembly workflow](https://github.com/rrwick/Autocycler/tree/dabc1a9c5bfb2ab089863ee50124e90438916ed5/pipelines/Automated_Autocycler_Bash_script_by_Ryan_Wick).
 - [Rasusa](https://github.com/mbhall88/rasusa), [Porechop_ABI](https://github.com/bonsai-team/Porechop_ABI) and [Filtlong](https://github.com/rrwick/Filtlong) for ONT read processing.
 - [Medaka](https://github.com/nanoporetech/medaka) for consensus polishing.
+- [nanobacta](https://gitlab.com/FLI_Bioinfo/nanobacta) for the DCS removal approach, with [minimap2](https://github.com/lh3/minimap2) and [SeqKit](https://github.com/shenwei356/seqkit).
 - [Snakemake](https://snakemake.readthedocs.io/) and [Pixi](https://pixi.sh/) for workflow scheduling and environment management.
 - [SlitherFlow](https://github.com/mikemartinez99/slitherFlow) and [SnakeVision](https://github.com/OpenOmics/snakevision) for the workflow figures.
 

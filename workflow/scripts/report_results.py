@@ -48,7 +48,15 @@ def draft_statistics(path, emit):
         return {}
 
 
-def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off"):
+def count_removed_dcs(path, emit):
+    try:
+        return len(path.read_text().split())
+    except OSError as error:
+        emit(f"DCS removal metadata unavailable in {path}: {error}")
+        return None
+
+
+def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off", dcs_removal="off"):
     """Summarize final FASTAs and the corresponding Autocycler metrics."""
     results_dir = outdir / "3_results_all_samples"
     stats = {}
@@ -83,6 +91,8 @@ def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off"):
             "qc_pass_clusters": clustering.get("pass_cluster_count"),
             "qc_fail_clusters": clustering.get("fail_cluster_count"),
             "overall_clustering_score": clustering.get("overall_clustering_score"),
+            "dcs_contigs_removed": None if dcs_removal == "off" else count_removed_dcs(
+                outdir / "2_results_per_sample" / sample / "4_dcs_removal" / "dcs_contigs.txt", emit),
             "assembly": fasta,
             **draft_statistics(sample_dir / "joblog.tsv", emit),
         }
@@ -105,7 +115,7 @@ def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off"):
         "consensus_unitigs", "fully_resolved", "clusters", "circular_clusters", "linear_clusters", "other_clusters",
         "mean_read_depth_x", "qc_pass_clusters", "qc_fail_clusters", "overall_clustering_score",
         "draft_assemblies_attempted", "draft_assemblies_successful", "draft_assemblies_failed",
-        "failed_assembly_attempts", "assembly",
+        "failed_assembly_attempts", "dcs_contigs_removed", "assembly",
     ), assembly_rows)
     emit(f"Assembly summary: {summary}")
 

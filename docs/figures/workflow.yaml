@@ -103,7 +103,7 @@ lines:
         label: below
       - name: Final FASTA
         rule: final_autocycler_assembly
-        x: 1784
+        x: 1904
         label: below
   medaka:
     name: Optional step
@@ -116,6 +116,11 @@ lines:
         tool: On by default
         rule: medaka_polish
         x: 1669
+        label: above
+      - name: Remove DCS
+        tool: minimap2 · SeqKit
+        rule: remove_dcs_contigs
+        x: 1789
         label: above
   flye:
     name: Flye
@@ -190,4 +195,4 @@ lines:
     stations:
       - name: ''
         x: 1181
-footnote: Downsampling, trimming and filtering are on by default. The teal bypass skips all three, and each can also be switched off on its own.
+footnote: All optional steps are on by default. The teal bypasses skip them, and each can also be switched off on its own.

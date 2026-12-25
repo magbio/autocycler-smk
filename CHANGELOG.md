@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Contigs of the ONT control strand DCS, a 3.6 kb fragment of phage lambda, are removed from the final assembly. The removed contigs are saved for each sample and counted in the new column `dcs_contigs_removed` of `assembly_summary.tsv`. Use `--dcs-removal off` or `dcs_removal.tool: "off"` to keep them.
+
 ## 0.2.0 (2026-12-25)
 
 ### Added

@@ -1,9 +1,9 @@
 rule final_autocycler_assembly:
     input:
         fasta=(
-            rules.medaka_polish.output.fasta
-            if polishing_tool == "medaka"
-            else rules.autocycler_combine.output.fasta
+            rules.remove_dcs_contigs.output.fasta
+            if dcs_tool == "minimap2"
+            else polished_fasta
         ),
     output:
         ensure(str(assembly_dir_all / "{sample}.fasta"), non_empty=True),

@@ -142,6 +142,13 @@ The configuration also exposes options in the locked Autocycler version for subs
 | `polishing.medaka.args` | `""` | Additional `medaka_consensus` options |
 | `polishing.medaka.threads` | 4 | Medaka threads |
 
+### DCS removal
+
+| Configuration key | Default | Description |
+|---|---|---|
+| `dcs_removal.tool` | minimap2 | Use `minimap2` to find and remove contigs of the ONT control strand DCS (phage lambda), or `"off"` to keep them |
+| `dcs_removal.min_dcs_percent` | 50 | Remove contigs that consist of DCS to at least this percentage |
+
 ## Example
 
 This file sets the Filtlong keep fraction to 90%, a budget of 32 cores and a longer time limit for the assemblers. Settings that you leave out keep their default values.

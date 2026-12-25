@@ -222,6 +222,11 @@ def main():
     polishing_group.add_argument("--medaka-threads", type=int, help=argparse.SUPPRESS)
     polishing_group.add_argument("--medaka-args", help=argparse.SUPPRESS)
 
+    dcs_group = parser.add_argument_group("Control strand removal")
+    dcs_group.add_argument("--dcs-removal", choices=("on", "off"),
+                           type=lambda value: "on" if value == "minimap2" else value,
+                           help="Remove contigs of the ONT control strand DCS (phage lambda) (default: on)")
+
     execution_group = parser.add_argument_group("Execution settings")
     execution_group.add_argument("-c", "--cores", type=int, metavar="N", help="Total CPU cores (default: 16)")
     execution_group.add_argument("--dry-run", action=argparse.BooleanOptionalAction, default=None,
@@ -285,6 +290,10 @@ def main():
             value = getattr(args, f"medaka_{key}")
             if value is not None:
                 polishing["medaka"][key] = value
+        dcs_removal = config.setdefault("dcs_removal", {})
+        if args.dcs_removal is not None:
+            dcs_removal["tool"] = args.dcs_removal
+        dcs_removal["tool"] = select_tool(dcs_removal.get("tool", "minimap2"), "minimap2")
         if any(type(threads) is not int or threads < 1 for threads in (
             read_qc.get("porechop_threads", 16), read_qc["filtlong"].get("threads", 4),
             polishing["medaka"].get("threads", 4),
@@ -368,6 +377,7 @@ def main():
         emit(f"Adapter trimming: {read_qc['trimming']}", log)
         emit(f"Read filtering: {read_qc['filtering']}", log)
         emit(f"Consensus polishing: {polishing['tool']}", log)
+        emit(f"DCS control strand removal: {dcs_removal['tool']}", log)
         emit(f"autocycler-smk version: {workflow_version}", log)
         if sample_sheet is not None:
             emit(f"Original sample sheet: {sample_sheet}", log)
@@ -388,7 +398,7 @@ def main():
             try:
                 summarize_assemblies(outdir, {sample: target for sample, target in targets.items()
                                              if sample in successful}, args.cores, lambda message: emit(message, log),
-                                     polishing=polishing['tool'])
+                                     polishing=polishing['tool'], dcs_removal=dcs_removal['tool'])
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 emit(f"Could not summarize assemblies: {error}", log)
                 if isinstance(error, subprocess.CalledProcessError) and error.stderr:

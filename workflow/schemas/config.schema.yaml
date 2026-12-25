@@ -270,3 +270,18 @@ properties:
             minimum: 1
             default: 4
             description: Medaka threads.
+  dcs_removal:
+    type: object
+    description: Removal of the ONT DNA control strand (DCS, phage lambda) from the assembly.
+    properties:
+      tool:
+        enum: [minimap2, "on", "off", true, false]
+        type: [string, boolean]
+        default: minimap2
+        description: Tool that finds DCS contigs, or "off" to keep them.
+      min_dcs_percent:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 100
+        default: 50
+        description: Remove contigs that consist of DCS to at least this percentage.

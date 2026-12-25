@@ -51,6 +51,11 @@ properties:
     type: object
     description: Read downsampling, adapter trimming and filtering.
     properties:
+      downsampling:
+        enum: [rasusa, "on", "off", true, false]
+        type: [string, boolean]
+        default: rasusa
+        description: Read downsampling tool, or "off" to keep all reads.
       trimming:
         enum: [porechop_abi, "on", "off", true, false]
         type: [string, boolean]
@@ -71,10 +76,10 @@ properties:
         default: 16
         description: Porechop_ABI threads.
       max_depth:
-        type: [number, "null"]
+        type: number
         exclusiveMinimum: 0
         default: 300
-        description: Randomly downsample raw reads above this depth. null keeps all reads.
+        description: Randomly downsample raw reads above this depth.
       assumed_genome_size:
         type: integer
         minimum: 1

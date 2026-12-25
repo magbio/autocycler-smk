@@ -187,6 +187,11 @@ def main():
 
     qc_group = parser.add_argument_group("Read preparation",
                                         "Set Filtlong quality settings in config/config.yaml under read_qc.filtlong.")
+    qc_group.add_argument("--downsampling", choices=("on", "off"),
+                          type=lambda value: "on" if value == "rasusa" else value,
+                          help="Randomly downsample deeply sequenced samples with Rasusa (default: on)")
+    qc_group.add_argument("--max-depth", type=float, metavar="X",
+                          help="Read depth to keep when downsampling (default: 300)")
     qc_group.add_argument("--trimming", choices=("on", "off"),
                           type=lambda value: "on" if value == "porechop_abi" else value,
                           help="Trim adapters with Porechop_ABI (default: on)")
@@ -252,10 +257,12 @@ def main():
         filesystem_delay = float(config.get("filesystem_delay", 1))
         keep_going = execution.get("keep_going", True)
         read_qc = config["read_qc"]
-        for option, key in (("trimming", "trimming"), ("filtering", "filtering"),
+        for option, key in (("downsampling", "downsampling"), ("max_depth", "max_depth"),
+                            ("trimming", "trimming"), ("filtering", "filtering"),
                             ("trim_threads", "porechop_threads"), ("trim_args", "porechop_args")):
             if getattr(args, option) is not None:
                 read_qc[key] = getattr(args, option)
+        read_qc["downsampling"] = select_tool(read_qc.get("downsampling", "rasusa"), "rasusa")
         read_qc["trimming"] = select_tool(read_qc.get("trimming", "porechop_abi"), "porechop_abi")
         read_qc["filtering"] = select_tool(read_qc.get("filtering", "filtlong"), "filtlong")
         read_qc["filtlong"].pop("target_bases", None)
@@ -266,8 +273,9 @@ def main():
         if read_qc["filtering"] == "filtlong" and not 0 < float(read_qc["filtlong"]["keep_percent"]) < 100:
             raise ValueError("Filtlong keep_percent must be greater than 0 and less than 100")
         max_depth = read_qc.setdefault("max_depth", 300)
-        if max_depth is not None and (type(max_depth) not in (int, float) or not 0 < max_depth < math.inf):
-            raise ValueError("read_qc.max_depth must be a positive number or null")
+        if type(max_depth) not in (int, float) or not 0 < max_depth < math.inf:
+            raise ValueError("The read depth to keep (--max-depth or read_qc.max_depth) must be a positive number. "
+                             "To keep all reads, use --downsampling off or read_qc.downsampling: off")
         read_qc["assumed_genome_size"] = parse_genome_size(read_qc.get("assumed_genome_size")) or 5000000
         polishing = config["polishing"]
         if args.medaka_polishing is not None:
@@ -354,8 +362,9 @@ def main():
         emit(f"Samples: {len(samples)}", log)
         emit(f"Assemblers: {', '.join(selected_assemblers)}", log)
         emit(f"Read subsets per assembler: {subset_count}", log)
-        emit("Raw read depth cap: " + ("off" if max_depth is None else
-             f"{max_depth:g}x (assuming {read_qc['assumed_genome_size']} bp where no genome size is supplied)"), log)
+        emit("Read downsampling: " + ("off" if read_qc["downsampling"] == "off" else
+             f"rasusa, above {max_depth:g}x (assuming {read_qc['assumed_genome_size']} bp "
+             "where no genome size is supplied)"), log)
         emit(f"Adapter trimming: {read_qc['trimming']}", log)
         emit(f"Read filtering: {read_qc['filtering']}", log)
         emit(f"Consensus polishing: {polishing['tool']}", log)

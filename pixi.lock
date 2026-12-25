@@ -37,6 +37,7 @@ environments:
       - conda: https://conda.anaconda.org/bioconda/linux-64/pysam-0.24.1-py312hf5ad864_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/python-edlib-1.3.9.post1-py312h248b54c_3.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/racon-1.5.0-h077b44d_8.conda
+      - conda: https://conda.anaconda.org/bioconda/linux-64/rasusa-5.1.1-hfa8f182_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/raven-assembler-1.8.3-h5ca1c30_3.tar.bz2
       - conda: https://conda.anaconda.org/bioconda/linux-64/samtools-1.25-h9dcdb79_0.conda
       - conda: https://conda.anaconda.org/bioconda/linux-64/seqkit-2.14.0-hb192632_0.conda
@@ -1034,6 +1035,20 @@ packages:
     - racon >=1.5.0,<2.0a0
   size: 161903
   timestamp: 1763592122057
+- conda: https://conda.anaconda.org/bioconda/linux-64/rasusa-5.1.1-hfa8f182_0.conda
+  sha256: aea8462466820fdbcf3a224c8878158844d575c6594251b49cf0d537559a14ef
+  md5: 4eba755ac1d3a7cd6c6b219bef205f09
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  - libgcc >=14
+  constrains:
+  - __glibc >=2.17
+  license: MIT
+  run_exports:
+    weak:
+    - rasusa >=5.1.1,<5.2.0a0
+  size: 1862817
+  timestamp: 1795168449037
 - conda: https://conda.anaconda.org/bioconda/linux-64/raven-assembler-1.8.3-h5ca1c30_3.tar.bz2
   sha256: ec37beb6579e17adf19a3ae5ceab74f349476d7385f9f673c6acb61f27543d37
   md5: b788df5b0713e0a07daf5eff3a00eca2

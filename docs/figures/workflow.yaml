@@ -25,39 +25,44 @@ lines:
     row: 0
     to: none
     stations:
-      - name: Downsample
-        tool: SeqKit · 300× cap
-        rule: run_seqkit_sample
-        x: 150
+      - name: Pool FASTQs
+        tool: If several
+        rule: pool_reads
+        x: 172
         label: below
       - name: Genome size
         tool: Raven
         rule: autocycler_genome_size
-        x: 522
+        x: 596
         label: below
       - name: Subsample
         tool: 2 read subsets
         rule: autocycler_subsample
-        x: 565
+        x: 639
         label: above
       - name: ''
-        x: 627
+        x: 701
   preprocessing:
     name: Optional step
     color: '#A54761'
     row: -1
-    from: {line: assembly, station: Downsample}
+    from: {line: assembly, station: Pool FASTQs}
     to: {line: assembly, station: Genome size}
     stations:
+      - name: Downsample
+        tool: Rasusa · 300×
+        rule: run_rasusa
+        x: 246
+        label: above
       - name: Adapter trim
-        tool: Porechop_ABI · on by default
+        tool: Porechop_ABI
         rule: run_porechop
-        x: 232
+        x: 366
         label: above
       - name: Read filter
-        tool: Filtlong · on by default
+        tool: Filtlong
         rule: run_filtlong
-        x: 412
+        x: 484
         label: above
   consensus:
     name: Read QC and consensus
@@ -69,36 +74,36 @@ lines:
       - name: Assembly pool
         tool: Usable drafts
         rule: autocycler_collect_assembly_status
-        x: 1180
+        x: 1254
         label: above
       - name: Compress
         tool: Unitig graph
         rule: autocycler_compress
-        x: 1245
+        x: 1319
         label: below
       - name: Cluster
         tool: QC pass
         rule: autocycler_cluster
-        x: 1310
+        x: 1384
         label: above
       - name: Trim
         tool: Per cluster
         rule: autocycler_trim
-        x: 1375
+        x: 1449
         label: below
       - name: Resolve
         tool: Per cluster
         rule: autocycler_resolve
-        x: 1440
+        x: 1514
         label: above
       - name: Combine
         tool: FASTA · GFA
         rule: autocycler_combine
-        x: 1505
+        x: 1579
         label: below
       - name: Final FASTA
         rule: final_autocycler_assembly
-        x: 1710
+        x: 1784
         label: below
   medaka:
     name: Optional step
@@ -110,7 +115,7 @@ lines:
       - name: Medaka
         tool: On by default
         rule: medaka_polish
-        x: 1595
+        x: 1669
         label: above
   flye:
     name: Flye
@@ -122,7 +127,7 @@ lines:
       - name: Flye × 2
         tool: Consensus weight 2
         rule: autocycler_flye
-        x: 867
+        x: 941
   raven:
     name: Raven
     color: '#4C7838'
@@ -132,7 +137,7 @@ lines:
     stations:
       - name: Raven × 2
         rule: autocycler_raven
-        x: 867
+        x: 941
   myloasm:
     name: Myloasm
     color: '#7C619B'
@@ -142,7 +147,7 @@ lines:
     stations:
       - name: Myloasm × 2
         rule: autocycler_myloasm
-        x: 867
+        x: 941
   miniasm:
     name: miniasm + Minipolish
     color: '#546B80'
@@ -153,7 +158,7 @@ lines:
       - name: miniasm × 2
         tool: Minipolish
         rule: autocycler_miniasm
-        x: 867
+        x: 941
   metamdbg:
     name: metaMDBG
     color: '#B18429'
@@ -163,7 +168,7 @@ lines:
     stations:
       - name: metaMDBG × 2
         rule: autocycler_metamdbg
-        x: 867
+        x: 941
   plassembler:
     name: Plassembler
     color: '#AD6330'
@@ -174,7 +179,7 @@ lines:
       - name: Plassembler × 2
         tool: Plasmid recovery
         rule: autocycler_plassembler
-        x: 867
+        x: 941
   # A stroke-free layout anchor positions the shared merge without a bypass route.
   merge_anchor:
     name: ''
@@ -184,5 +189,5 @@ lines:
     to: none
     stations:
       - name: ''
-        x: 1107
-footnote: The teal bypass skips both preprocessing stations. Trimming and filtering can also be switched independently.
+        x: 1181
+footnote: Downsampling, trimming and filtering are on by default. The teal bypass skips all three, and each can also be switched off on its own.

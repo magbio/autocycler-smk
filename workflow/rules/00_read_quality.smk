@@ -2,42 +2,52 @@ import shlex
 
 read_qc = config.get("read_qc", {})
 filtlong = read_qc.get("filtlong", {})
+downsampling_tool = select_tool(read_qc.get("downsampling", "rasusa"), "rasusa")
 trimming_tool = select_tool(read_qc.get("trimming", "porechop_abi"), "porechop_abi")
 filtering_tool = select_tool(read_qc.get("filtering", "filtlong"), "filtlong")
-max_read_depth = read_qc.get("max_depth", 300)
-read_cap_seed = int(config.get("autocycler", {}).get("subsample", {}).get("seed", 0))
+max_read_depth = float(read_qc.get("max_depth", 300))
+downsampling_seed = int(
+    config.get("autocycler", {}).get("subsample", {}).get("seed", 0)
+)
 read_qc_work = temp_dir / "{sample}" / "read_qc"
 read_qc_results = results_per_sample_dir / "{sample}" / "1_quality_ont_reads"
 
 
-rule run_seqkit_sample:
+# Runs only for samples with more than one FASTQ.
+rule pool_reads:
     input:
         reads=get_nanopore_fastq,
     output:
-        reads=ensure(str(read_qc_work / "downsampled.fastq"), non_empty=True),
+        reads=ensure(str(read_qc_work / "pooled.fastq"), non_empty=True),
     log:
-        str(read_qc_results / "seqkit_sample.log"),
+        str(read_qc_results / "pool_reads.log"),
     conda:
         "../envs/read_qc.yaml"
     threads: 4
-    params:
-        cap_bp=read_cap_bp,
-        seed=read_cap_seed,
     shell:
-        r"""
-        seqkit stats --quiet -T {input.reads:q} >{log:q}
-        fraction=$(awk -F '\t' -v cap={params.cap_bp} \
-            'NR > 1 {{total += $5}} END {{print (cap > 0 && total > cap ? cap / total : 1)}}' {log:q})
-        echo "Fraction of reads kept: $fraction (cap {params.cap_bp} bp, 0 means no cap)" >>{log:q}
+        "seqkit seq -j {threads} -o {output.reads:q} {input.reads:q} 2> {log:q}"
 
-        seqkit seq --quiet {input.reads:q} \
-            | seqkit sample --quiet -p "$fraction" -s {params.seed} -o {output.reads:q}
-        """
+
+# Keeps all reads of samples below the depth cap.
+rule run_rasusa:
+    input:
+        reads=get_raw_reads,
+    output:
+        reads=ensure(str(read_qc_work / "downsampled.fastq"), non_empty=True),
+    log:
+        str(read_qc_results / "rasusa.log"),
+    conda:
+        "../envs/read_qc.yaml"
+    params:
+        bases=read_cap_bp,
+        seed=downsampling_seed,
+    shell:
+        "rasusa reads --bases {params.bases} --seed {params.seed} -o {output.reads:q} {input.reads:q} 2> {log:q}"
 
 
 rule run_porechop:
     input:
-        reads=rules.run_seqkit_sample.output.reads,
+        reads=get_downsampled_reads,
     output:
         trimmed=ensure(str(read_qc_work / "porechop.fastq"), non_empty=True),
     log:
@@ -61,7 +71,7 @@ rule run_seqkit_rename:
         reads=(
             rules.run_porechop.output.trimmed
             if trimming_tool == "porechop_abi"
-            else rules.run_seqkit_sample.output.reads
+            else get_downsampled_reads
         ),
     output:
         reads=ensure(str(read_qc_work / "trimmed.fastq"), non_empty=True),

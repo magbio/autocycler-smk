@@ -1,10 +1,10 @@
 # Autocycler-smk
 
-**Version 0.1.0**
+**Version 0.2.0** ([changes](CHANGELOG.md))
 
 **ONT-only bacterial genome assembly with Snakemake and Autocycler.**
 
-The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally trims sequencing adapters and filters reads by length and quality, and builds a consensus genome from multiple long-read assembly attempts. Each sample is processed independently. By default, six assemblers run on two read subsets, and Autocycler reconciles their contigs to recover chromosomes and plasmids. Medaka then polishes the consensus. The assembler set and subset count are configurable, and polishing can be switched off.
+The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally downsamples deeply sequenced samples, trims sequencing adapters and filters reads by length and quality, and builds a consensus genome from multiple long-read assembly attempts. Each sample is processed independently. By default, six assemblers run on two read subsets, and Autocycler reconciles their contigs to recover chromosomes and plasmids. Medaka then polishes the consensus. The assembler set and subset count are configurable, and polishing can be switched off.
 
 1. [Workflow overview](#1-workflow-overview)
 2. [Installation](#2-installation)
@@ -21,9 +21,9 @@ The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally t
 
 Each sample starts with demultiplexed ONT reads from one or more FASTQ files. Give FASTQ files directly for one sample, or use a sample CSV for multiple samples. Snakemake schedules the same workflow independently for each sample.
 
-[![ONT workflow with optional adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, and Medaka polishing](docs/figures/workflow.png)](docs/figures/workflow.svg)
+[![ONT workflow with optional read downsampling, adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, and Medaka polishing](docs/figures/workflow.png)](docs/figures/workflow.svg)
 
-1. **Prepare the reads.** Raw reads above 300× depth are randomly downsampled. Porechop_ABI trims adapters, and Filtlong filters reads by length and quality. Trimming and filtering are on by default and can be switched independently with `--trimming` and `--filtering`.
+1. **Prepare the reads.** Rasusa randomly downsamples raw reads above 300× depth, Porechop_ABI trims adapters, and Filtlong filters reads by length and quality. All three steps are on by default and can be switched independently with `--downsampling`, `--trimming` and `--filtering`.
 2. **Generate draft assemblies.** Autocycler uses the supplied genome size or estimates it with Raven, then generates two read subsets by default. Each of the six assemblers in the figure processes both subsets, giving 12 draft attempts per sample. Use `--assemblers` and `--subsamples` to change this.
 3. **Build the consensus.** Autocycler compresses the usable drafts into a shared graph, groups similar contigs, then trims and resolves each cluster that passes quality checks. It combines the resolved graphs into the sample consensus and uses the preprocessed reads to estimate depth.
 4. **Export the final assembly.** By default, Medaka uses the preprocessed reads to polish the Autocycler consensus before export. With `--medaka_polishing off`, the final FASTA is the Autocycler consensus.
@@ -46,7 +46,7 @@ pixi run --locked plassembler-db
 
 The local Pixi setting disables package post-link scripts. Quiet mode suppresses their skipped-script notice. The Plassembler database setup checks for its required files and reuses an existing installation. On a new machine it downloads PLSDB into `plassembler_db/`.
 
-The [manifest](pixi.toml) defines the dependencies, and the [lockfile](pixi.lock) records their resolved versions. The optional Conda environments in [`workflow/envs/`](workflow/envs) repeat the main tool versions, so update them together with the lockfile. The current lock includes Autocycler 0.8.2, Snakemake 9.27.2, Porechop_ABI 0.5.0, Filtlong 0.3.1, and DNAapler 1.4.0.
+The [manifest](pixi.toml) defines the dependencies, and the [lockfile](pixi.lock) records their resolved versions. The optional Conda environments in [`workflow/envs/`](workflow/envs) repeat the main tool versions, so update them together with the lockfile. The current lock includes Autocycler 0.8.2, Snakemake 9.27.2, Rasusa 5.1.1, Porechop_ABI 0.5.0, Filtlong 0.3.1, and DNAapler 1.4.0.
 
 ### 2.1 Medaka model
 
@@ -70,7 +70,7 @@ isolate_01,reads/isolate_01.fastq.gz,,2300000
 isolate_02,reads/isolate_02_part1.fastq.gz,reads/isolate_02_part2.fastq.gz,
 ```
 
-The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. A supplied size also sets an exact 300× read cap (see [section 4.1](#41-adapter-trimming-and-read-filtering)). [`config/samples.csv`](config/samples.csv) is an example to copy.
+The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. A supplied size is also used to calculate the read depth for downsampling (see [section 4.1](#41-read-downsampling-adapter-trimming-and-filtering)). [`config/samples.csv`](config/samples.csv) is an example to copy.
 
 The optional `data_type` column defaults to `nanopore`. Rows labelled `nanopore` or `hybrid` are processed using their ONT reads. Relative FASTQ paths are resolved from the directory containing the CSV. Use unique sample IDs without path separators.
 
@@ -119,7 +119,16 @@ This example schedules nine draft assemblies per sample. With the default settin
 
 ### 3.4 Select read preprocessing and polishing
 
-Use `--trimming on` to trim adapters with Porechop_ABI and `--filtering on` to filter reads with Filtlong. Both steps are on by default. For reads that you have already trimmed and filtered, turn both steps off.
+Three steps prepare the reads: Rasusa downsamples deeply sequenced samples, Porechop_ABI trims adapters, and Filtlong filters reads. All are on by default. Switch each one with `--downsampling`, `--trimming` and `--filtering`.
+
+Downsampling keeps at most 300× read depth. Set another depth with `--max-depth`, or keep all reads with `--downsampling off`.
+
+```bash
+pixi run --locked autocycler-smk -i reads.fastq.gz -o results --genome-size 2300000 --max-depth 200
+pixi run --locked autocycler-smk -i reads.fastq.gz -o results --downsampling off
+```
+
+For reads that you have already trimmed and filtered, turn those two steps off.
 
 ```bash
 pixi run --locked autocycler-smk \
@@ -152,7 +161,7 @@ Run the wrapper without arguments to display the command-line options and exampl
 pixi run --locked autocycler-smk
 ```
 
-The bundled [`config/config.yaml`](config/config.yaml) controls the input sample sheet, output directory, read filtering, assembly and execution settings. After editing it, run the workflow with the configured settings.
+The bundled [`config/config.yaml`](config/config.yaml) controls the input sample sheet, output directory, read preparation, assembly and execution settings. After editing it, run the workflow with the configured settings.
 
 ```bash
 pixi run --locked autocycler-smk --configfile config/config.yaml
@@ -216,6 +225,8 @@ snakemake --cores 4 --sdm conda --directory .test
 | `--temp-dir` | Location for retained working files | `<outdir>/temp` |
 | `-a`, `--assemblers` | Select one or more assembly programs | plassembler, raven, myloasm, miniasm, flye, metamdbg |
 | `-s`, `--subsamples` | Number of read subsets per assembler | 2 |
+| `--downsampling {on,off}` | Randomly downsample deeply sequenced samples with Rasusa | on |
+| `--max-depth X` | Read depth to keep when downsampling | 300 |
 | `--trimming {on,off}` | Trim adapters with Porechop_ABI | on |
 | `--filtering {on,off}` | Filter reads with Filtlong | on |
 | `--medaka_polishing {on,off}` | Polish the Autocycler consensus with Medaka | on |
@@ -230,17 +241,17 @@ Existing commands using `--samples` and configuration files using `samples` are 
 
 ## 4. Workflow stages
 
-### 4.1 Adapter trimming and read filtering
+### 4.1 Read downsampling, adapter trimming and filtering
 
-The [read-quality rules](workflow/rules/00_read_quality.smk) perform the following steps for each sample.
+The [read-quality rules](workflow/rules/00_read_quality.smk) perform the following steps for each sample. When a sample has several FASTQs, SeqKit first pools them into one file.
 
-1. **SeqKit** randomly downsamples the raw reads when they exceed 300 times the genome size. It uses the genome size supplied for the sample, or assumes 5 Mb when none is given, which gives a cap of 1.5 Gb. Samples below the cap keep all their reads. Random selection retains the read-length distribution, so reads from small plasmids are kept in proportion. Change the cap with `read_qc.max_depth`, or set it to `null` to switch it off. This step also pools multiple FASTQs for a sample.
+1. **Rasusa** randomly downsamples the raw reads when they exceed 300 times the genome size. The workflow uses the genome size supplied for the sample, or assumes 5 Mb when none is given, which gives a cap of 1.5 Gb. Samples below the cap keep all their reads. Random selection retains the read-length distribution, so reads from small plasmids are kept in proportion. Change the cap with `--max-depth` or `read_qc.max_depth`. To skip this step and keep all reads, use `--downsampling off` or set `read_qc.downsampling` to `"off"`.
 2. **Porechop_ABI** searches for sequencing adapters and trims the reads. SeqKit then assigns distinct identifiers where necessary, for example to the two parts of a read that Porechop_ABI has split.
 3. **Filtlong** ranks reads by their FASTQ-derived quality. The default configuration applies a minimum length of 500 bp, a mean-quality threshold of 10, and a 95% keep fraction. Read length is left out of the ranking (`length_weight: 0`) because Filtlong's standard length weighting removes the shortest reads first, including those from small plasmids. Pigz compresses the filtered reads to `filtered.fastq.gz`.
 
 In Filtlong 0.3.1, `min_mean_q` is expressed on a 0–100 mean-quality scale derived from FASTQ base correctness probabilities. A value of 10 is a permissive threshold on that scale. The quality ranking still affects the selected subset. See the [Filtlong documentation](https://github.com/rrwick/Filtlong) and [mean-quality calculation](https://github.com/rrwick/Filtlong/blob/v0.3.1/src/read.cpp).
 
-When adapter trimming is disabled, SeqKit still assigns distinct read identifiers. When filtering is disabled, the reads are compressed without applying the Filtlong thresholds. The resulting FASTQ is used by subsequent assembly stages.
+When downsampling is disabled, all reads go directly to adapter trimming. When adapter trimming is disabled, SeqKit still assigns distinct read identifiers. When filtering is disabled, the reads are compressed without applying the Filtlong thresholds. The resulting FASTQ is used by subsequent assembly stages.
 
 ### 4.2 Genome size estimation and read subsampling
 
@@ -293,7 +304,7 @@ pixi run --locked python bin/medaka_correct_assemblies.py \
   --samples samples.csv --outdir results/medaka_corrected --threads 8
 ```
 
-Add `--sample ID` to polish selected samples. The script uses the reads listed in the CSV before workflow trimming, filtering, or subsampling. It saves each corrected FASTA and its log in the separate output directory. Working files are retained in `<outdir>/temp` or the location specified by `--temp-dir`. On retry, existing corrected FASTAs are kept. Use a new output directory to compare a different Medaka model.
+Add `--sample ID` to polish selected samples. The script uses the reads listed in the CSV before workflow downsampling, trimming, filtering, or subsampling. It saves each corrected FASTA and its log in the separate output directory. Working files are retained in `<outdir>/temp` or the location specified by `--temp-dir`. On retry, existing corrected FASTAs are kept. Use a new output directory to compare a different Medaka model.
 
 ## 5. Configuration
 
@@ -322,7 +333,8 @@ results/
 │   └── <sample>/
 │       ├── 1_quality_ont_reads/
 │       │   ├── filtered.fastq.gz
-│       │   ├── seqkit_sample.log
+│       │   ├── pool_reads.log       # when a sample has several FASTQs
+│       │   ├── rasusa.log           # unless downsampling is off
 │       │   ├── porechop.log
 │       │   ├── seqkit_rename.log
 │       │   └── filtlong.log
@@ -429,6 +441,7 @@ autocycler-smk/
 │   └── schemas/                     # Checks and describes the settings
 ├── .test/                           # Small simulated test case
 ├── .snakemake-workflow-catalog.yml  # Settings for the Snakemake workflow catalog
+├── CHANGELOG.md                     # Changes in each version
 ├── pixi.toml                        # Pixi environments and commands
 └── pixi.lock
 ```
@@ -437,7 +450,7 @@ autocycler-smk/
 
 - Wick RR et al. Autocycler: long-read consensus assembly for bacterial genomes. *Bioinformatics* (2025). [doi:10.1093/bioinformatics/btaf474](https://doi.org/10.1093/bioinformatics/btaf474).
 - The assembly stages and weighting are adapted from Ryan Wick’s Autocycler workflow. [Autocycler documentation](https://github.com/rrwick/Autocycler/wiki) and [upstream assembly workflow](https://github.com/rrwick/Autocycler/tree/dabc1a9c5bfb2ab089863ee50124e90438916ed5/pipelines/Automated_Autocycler_Bash_script_by_Ryan_Wick).
-- [Porechop_ABI](https://github.com/bonsai-team/Porechop_ABI) and [Filtlong](https://github.com/rrwick/Filtlong) for ONT read processing.
+- [Rasusa](https://github.com/mbhall88/rasusa), [Porechop_ABI](https://github.com/bonsai-team/Porechop_ABI) and [Filtlong](https://github.com/rrwick/Filtlong) for ONT read processing.
 - [Medaka](https://github.com/nanoporetech/medaka) for consensus polishing.
 - [Snakemake](https://snakemake.readthedocs.io/) and [Pixi](https://pixi.sh/) for workflow scheduling and environment management.
 - [SlitherFlow](https://github.com/mikemartinez99/slitherFlow) and [SnakeVision](https://github.com/OpenOmics/snakevision) for the workflow figures.

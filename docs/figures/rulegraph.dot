@@ -23,7 +23,7 @@ digraph snakemake_dag {
 	16[label = "autocycler_resolve", color = "0.46 0.6 0.85", style="rounded"];
 	17[label = "autocycler_trim", color = "0.53 0.6 0.85", style="rounded"];
 	18[label = "medaka_polish", color = "0.04 0.6 0.85", style="rounded"];
-	19[label = "run_seqkit_sample", color = "0.65 0.6 0.85", style="rounded"];
+	19[label = "run_rasusa", color = "0.65 0.6 0.85", style="rounded"];
 	20[label = "run_seqkit_rename", color = "0.61 0.6 0.85", style="rounded"];
 	1 -> 0
 	18 -> 1

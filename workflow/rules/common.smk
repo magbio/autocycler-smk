@@ -76,14 +76,26 @@ def get_nanopore_fastq(wildcards):
     return samples[wildcards.sample].reads
 
 
+def get_raw_reads(wildcards):
+    """Return the FASTQ of a sample, or the pooled reads when it has several."""
+    reads = get_nanopore_fastq(wildcards)
+    if len(reads) == 1:
+        return reads
+    return rules.pool_reads.output.reads.format(sample=wildcards.sample)
+
+
+def get_downsampled_reads(wildcards):
+    if downsampling_tool == "off":
+        return get_raw_reads(wildcards)
+    return rules.run_rasusa.output.reads.format(sample=wildcards.sample)
+
+
 def get_autocycler_reads(wildcards):
     return rules.run_filtlong.output.filtered.format(sample=wildcards.sample)
 
 
 def read_cap_bp(wildcards):
-    """Bases to keep before trimming, or 0 to keep all reads."""
-    if max_read_depth is None:
-        return 0
+    """Number of bases to keep when downsampling."""
     genome_size = (
         samples[wildcards.sample].genome_size
         or parse_genome_size(
@@ -91,4 +103,4 @@ def read_cap_bp(wildcards):
         )
         or parse_genome_size(read_qc.get("assumed_genome_size", 5000000))
     )
-    return round(float(max_read_depth) * genome_size)
+    return round(max_read_depth * genome_size)

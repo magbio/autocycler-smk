@@ -1,89 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1822 750" width="1822" height="750">
-<rect width="1822" height="750" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1896 750" width="1896" height="750">
+<rect width="1896" height="750" fill="#ffffff"/>
 <text x="64.0" y="56.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#1f2328" text-anchor="start">autocycler-smk</text>
 <text x="64.0" y="84.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="400" fill="#59636e" text-anchor="start">ONT-only assembly · 12 draft attempts per sample</text>
-<path d="M1107.0,364.0 L1710.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L1107.0,364.0" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M128.0,364.0 L627.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M218.0,296.0 L439.0,296.0 Q454.0,296.0 464.6,306.6 L514.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M150.0,364.0 L207.4,306.6 Q218.0,296.0 233.0,296.0 L439.0,296.0 Q454.0,296.0 464.6,306.6 L514.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1573.0,296.0 L1627.0,296.0 Q1642.0,296.0 1652.6,306.6 L1702.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1505.0,364.0 L1562.4,306.6 Q1573.0,296.0 1588.0,296.0 L1627.0,296.0 Q1642.0,296.0 1652.6,306.6 L1702.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M831.0,160.0 L888.0,160.0 Q903.0,160.0 913.6,170.6 L1099.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L820.4,170.6 Q831.0,160.0 846.0,160.0 L888.0,160.0 Q903.0,160.0 913.6,170.6 L1099.0,356.0" fill="none" stroke="#3076AC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M763.0,228.0 L956.0,228.0 Q971.0,228.0 981.6,238.6 L1099.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L752.4,238.6 Q763.0,228.0 778.0,228.0 L956.0,228.0 Q971.0,228.0 981.6,238.6 L1099.0,356.0" fill="none" stroke="#4C7838" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M695.0,296.0 L1024.0,296.0 Q1039.0,296.0 1049.6,306.6 L1099.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L684.4,306.6 Q695.0,296.0 710.0,296.0 L1024.0,296.0 Q1039.0,296.0 1049.6,306.6 L1099.0,356.0" fill="none" stroke="#7C619B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M695.0,432.0 L1024.0,432.0 Q1039.0,432.0 1049.6,421.4 L1099.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L684.4,421.4 Q695.0,432.0 710.0,432.0 L1024.0,432.0 Q1039.0,432.0 1049.6,421.4 L1099.0,372.0" fill="none" stroke="#546B80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M763.0,500.0 L956.0,500.0 Q971.0,500.0 981.6,489.4 L1099.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L752.4,489.4 Q763.0,500.0 778.0,500.0 L956.0,500.0 Q971.0,500.0 981.6,489.4 L1099.0,372.0" fill="none" stroke="#B18429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M831.0,568.0 L888.0,568.0 Q903.0,568.0 913.6,557.4 L1099.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M627.0,364.0 L820.4,557.4 Q831.0,568.0 846.0,568.0 L888.0,568.0 Q903.0,568.0 913.6,557.4 L1099.0,372.0" fill="none" stroke="#AD6330" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="150.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="150.0" y="412.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Downsample</text>
-<text x="150.0" y="429.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">SeqKit · 300× cap</text>
-<text x="150.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle"> </text>
-<circle cx="522.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="522.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Genome size</text>
-<text x="522.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Raven</text>
-<circle cx="565.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="565.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Subsample</text>
-<text x="565.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">2 read subsets</text>
-<circle cx="627.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<circle cx="232.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="232.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Adapter trim</text>
-<text x="232.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Porechop_ABI · on by default</text>
-<circle cx="412.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="412.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Read filter</text>
-<text x="412.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Filtlong · on by default</text>
-<circle cx="1180.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1180.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Assembly pool</text>
-<text x="1180.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Usable drafts</text>
-<circle cx="1245.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1245.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Compress</text>
-<text x="1245.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Unitig graph</text>
-<circle cx="1310.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1310.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Cluster</text>
-<text x="1310.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">QC pass</text>
-<circle cx="1375.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1375.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Trim</text>
-<text x="1375.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Per cluster</text>
-<circle cx="1440.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1440.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Resolve</text>
-<text x="1440.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Per cluster</text>
-<circle cx="1505.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1505.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Combine</text>
-<text x="1505.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">FASTA · GFA</text>
-<circle cx="1710.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1710.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Final FASTA</text>
-<circle cx="1595.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1595.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Medaka</text>
-<text x="1595.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">On by default</text>
-<circle cx="867.0" cy="160.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="126.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Flye × 2</text>
-<text x="867.0" y="143.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Consensus weight 2</text>
-<circle cx="867.0" cy="228.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="194.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Raven × 2</text>
-<circle cx="867.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Myloasm × 2</text>
-<circle cx="867.0" cy="432.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="468.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">miniasm × 2</text>
-<text x="867.0" y="485.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Minipolish</text>
-<circle cx="867.0" cy="500.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="536.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">metaMDBG × 2</text>
-<circle cx="867.0" cy="568.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="867.0" y="604.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Plassembler × 2</text>
-<text x="867.0" y="621.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Plasmid recovery</text>
-<circle cx="1107.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<path d="M1181.0,364.0 L1784.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L1181.0,364.0" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M128.0,364.0 L701.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M240.0,296.0 L513.0,296.0 Q528.0,296.0 538.6,306.6 L588.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M172.0,364.0 L229.4,306.6 Q240.0,296.0 255.0,296.0 L513.0,296.0 Q528.0,296.0 538.6,306.6 L588.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1647.0,296.0 L1701.0,296.0 Q1716.0,296.0 1726.6,306.6 L1776.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1579.0,364.0 L1636.4,306.6 Q1647.0,296.0 1662.0,296.0 L1701.0,296.0 Q1716.0,296.0 1726.6,306.6 L1776.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M905.0,160.0 L962.0,160.0 Q977.0,160.0 987.6,170.6 L1173.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L894.4,170.6 Q905.0,160.0 920.0,160.0 L962.0,160.0 Q977.0,160.0 987.6,170.6 L1173.0,356.0" fill="none" stroke="#3076AC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M837.0,228.0 L1030.0,228.0 Q1045.0,228.0 1055.6,238.6 L1173.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L826.4,238.6 Q837.0,228.0 852.0,228.0 L1030.0,228.0 Q1045.0,228.0 1055.6,238.6 L1173.0,356.0" fill="none" stroke="#4C7838" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M769.0,296.0 L1098.0,296.0 Q1113.0,296.0 1123.6,306.6 L1173.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L758.4,306.6 Q769.0,296.0 784.0,296.0 L1098.0,296.0 Q1113.0,296.0 1123.6,306.6 L1173.0,356.0" fill="none" stroke="#7C619B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M769.0,432.0 L1098.0,432.0 Q1113.0,432.0 1123.6,421.4 L1173.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L758.4,421.4 Q769.0,432.0 784.0,432.0 L1098.0,432.0 Q1113.0,432.0 1123.6,421.4 L1173.0,372.0" fill="none" stroke="#546B80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M837.0,500.0 L1030.0,500.0 Q1045.0,500.0 1055.6,489.4 L1173.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L826.4,489.4 Q837.0,500.0 852.0,500.0 L1030.0,500.0 Q1045.0,500.0 1055.6,489.4 L1173.0,372.0" fill="none" stroke="#B18429" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M905.0,568.0 L962.0,568.0 Q977.0,568.0 987.6,557.4 L1173.0,372.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0,364.0 L894.4,557.4 Q905.0,568.0 920.0,568.0 L962.0,568.0 Q977.0,568.0 987.6,557.4 L1173.0,372.0" fill="none" stroke="#AD6330" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="172.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="172.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Pool FASTQs</text>
+<text x="172.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">If several</text>
+<circle cx="596.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="596.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Genome size</text>
+<text x="596.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Raven</text>
+<circle cx="639.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="639.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Subsample</text>
+<text x="639.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">2 read subsets</text>
+<circle cx="701.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<circle cx="246.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="246.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Downsample</text>
+<text x="246.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Rasusa · 300×</text>
+<circle cx="366.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="366.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Adapter trim</text>
+<text x="366.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Porechop_ABI</text>
+<circle cx="484.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="484.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Read filter</text>
+<text x="484.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Filtlong</text>
+<circle cx="1254.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1254.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Assembly pool</text>
+<text x="1254.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Usable drafts</text>
+<circle cx="1319.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1319.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Compress</text>
+<text x="1319.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Unitig graph</text>
+<circle cx="1384.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1384.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Cluster</text>
+<text x="1384.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">QC pass</text>
+<circle cx="1449.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1449.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Trim</text>
+<text x="1449.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Per cluster</text>
+<circle cx="1514.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1514.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Resolve</text>
+<text x="1514.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Per cluster</text>
+<circle cx="1579.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1579.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Combine</text>
+<text x="1579.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">FASTA · GFA</text>
+<circle cx="1784.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1784.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Final FASTA</text>
+<circle cx="1669.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="1669.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Medaka</text>
+<text x="1669.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">On by default</text>
+<circle cx="941.0" cy="160.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="126.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Flye × 2</text>
+<text x="941.0" y="143.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Consensus weight 2</text>
+<circle cx="941.0" cy="228.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="194.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Raven × 2</text>
+<circle cx="941.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Myloasm × 2</text>
+<circle cx="941.0" cy="432.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="468.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">miniasm × 2</text>
+<text x="941.0" y="485.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Minipolish</text>
+<circle cx="941.0" cy="500.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="536.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">metaMDBG × 2</text>
+<circle cx="941.0" cy="568.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="941.0" y="604.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Plassembler × 2</text>
+<text x="941.0" y="621.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Plasmid recovery</text>
+<circle cx="1181.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <path d="M63.0,335.0 H96.0 L109.0,348.0 V393.0 H63.0 Z" fill="#ffffff" stroke="#1f2328" stroke-width="2.2" stroke-linejoin="round"/>
 <path d="M96.0,335.0 V348.0 H109.0" fill="none" stroke="#1f2328" stroke-width="2.2" stroke-linejoin="round"/>
 <rect x="58.0" y="362.0" width="56.0" height="18" rx="3" fill="#57606a"/>
 <text x="86.0" y="376.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">FQ</text>
 <text x="86.0" y="306.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">ONT reads</text>
 <text x="86.0" y="322.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">FASTQ per sample</text>
-<line x1="64" y1="649.8" x2="1757.9" y2="649.8" stroke="#d0d7de" stroke-width="1.5"/>
+<line x1="64" y1="649.8" x2="1831.9" y2="649.8" stroke="#d0d7de" stroke-width="1.5"/>
 <line x1="64" y1="685.8" x2="110" y2="685.8" stroke="#147D83" stroke-width="5" stroke-linecap="round"/>
 <text x="122.0" y="690.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">Read QC and consensus</text>
 <line x1="307.82000000000005" y1="685.8" x2="353.82000000000005" y2="685.8" stroke="#A54761" stroke-width="5" stroke-linecap="round"/>
@@ -103,5 +105,5 @@
 <line x1="1428.38" y1="685.8" x2="1474.38" y2="685.8" stroke="none" stroke-width="5" stroke-linecap="round"/>
 <circle cx="1526.38" cy="685.8" r="9" fill="#ffffff" stroke="#1f2328" stroke-width="3"/>
 <text x="1543.4" y="690.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">Step</text>
-<text x="64.0" y="719.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">The teal bypass skips both preprocessing stations. Trimming and filtering can also be switched independently.</text>
+<text x="64.0" y="719.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">Downsampling, trimming and filtering are on by default. The teal bypass skips all three, and each can also be switched off on its own.</text>
 </svg>

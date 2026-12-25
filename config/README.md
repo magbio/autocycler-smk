@@ -62,11 +62,12 @@ Without the database, the Plassembler assemblies fail and the workflow continues
 | `execution.keep_going` | true | Continue independent samples after a failure |
 | `execution.latency_wait` | 60 | Seconds to wait for output files to become visible |
 | `execution.dry_run` | false | Preview the scheduled jobs |
+| `read_qc.downsampling` | rasusa | Read downsampling tool, or `off` to keep all reads |
 | `read_qc.trimming` | porechop_abi | Adapter trimming tool or `off` |
 | `read_qc.filtering` | filtlong | Read filtering tool or `off` |
 | `read_qc.porechop_args` | `""` | Additional Porechop_ABI arguments |
 | `read_qc.porechop_threads` | 16 | Porechop_ABI threads |
-| `read_qc.max_depth` | 300 | Randomly downsample raw reads above this depth, or `null` to keep all reads |
+| `read_qc.max_depth` | 300 | Randomly downsample raw reads above this depth |
 | `read_qc.assumed_genome_size` | 5000000 | Genome size in bases used for the depth cap when none is supplied |
 | `read_qc.filtlong.min_mean_q` | 10 | Filtlong threshold on its 0–100 quality scale |
 | `read_qc.filtlong.min_length` | 500 | Minimum read length in bp |
@@ -120,7 +121,7 @@ The configuration also exposes options in the locked Autocycler version for subs
 | `genome_size.args` | `""` | Additional Raven arguments used during genome size estimation |
 | `subsample.count` | 2 | Number of read subsets, at least two |
 | `subsample.min_read_depth` | 25.0 | Minimum subset read depth |
-| `subsample.seed` | 0 | Seed for reproducible read subsampling |
+| `subsample.seed` | 0 | Seed for reproducible read downsampling and subsampling |
 | `compress.kmer` | 51 | Graph k-mer length |
 | `compress.max_contigs` | 25 | Maximum mean contig count per input assembly |
 | `cluster.cutoff` | 0.2 | Hierarchical clustering distance cutoff |
@@ -158,6 +159,7 @@ execution:
   dry_run: false
 
 read_qc:
+  downsampling: rasusa
   trimming: porechop_abi
   filtering: filtlong
   filtlong:

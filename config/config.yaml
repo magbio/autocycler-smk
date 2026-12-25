@@ -14,10 +14,11 @@ execution:
   dry_run: false
 
 read_qc:
+  downsampling: rasusa    # rasusa or "off".
   trimming: porechop_abi  # porechop_abi or "off".
   filtering: filtlong    # filtlong or "off".
   porechop_args: ""
-  max_depth: 300                # Randomly downsample raw reads above this depth. null keeps all reads.
+  max_depth: 300                # Rasusa randomly downsamples raw reads above this depth.
   assumed_genome_size: 5000000  # Sets the depth cap for samples without a supplied genome size.
   filtlong:
     min_mean_q: 10

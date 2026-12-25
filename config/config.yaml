@@ -1,12 +1,13 @@
-# working_dir and input are relative to this configuration file.
-working_dir: "."
-input: "1_input_samples/samples.csv"  # A CSV, or a FASTQ path or list for one sample.
+# Settings are described in config/README.md.
+# Relative paths start from the folder that contains config/.
+working_dir: results  # Output directory.
+input: config/samples.csv  # A CSV, or a FASTQ path or list for one sample.
 sample_name: null  # Direct FASTQ input only. Defaults to the first FASTQ basename.
 temp_dir: temp  # Relative to working_dir.
 filesystem_delay: 1  # Seconds before and after each shell job, for network filesystems.
 
+# Used by the autocycler-smk command. Its options override these settings.
 execution:
-  # Command-line options override these settings.
   cores: 16
   keep_going: true
   latency_wait: 60

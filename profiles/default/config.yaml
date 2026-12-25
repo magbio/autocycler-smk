@@ -1,0 +1,8 @@
+# Snakemake options used by default. The autocycler-smk command loads this profile, and Snakemake
+# also finds it when run from the repository root. Command-line options take precedence.
+# https://snakemake.readthedocs.io/en/stable/executing/cli.html#profiles
+
+rerun-incomplete: true  # Redo jobs that were interrupted.
+latency-wait: 60        # Seconds to wait for output files on network storage.
+printshellcmds: true    # Show the shell commands.
+quiet: [host]           # Leave out the host name.

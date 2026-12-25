@@ -13,10 +13,12 @@ from pathlib import Path
 
 import yaml
 
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / "workflow" / "scripts"))
+
 from sample_sheet import load_samples
 
 
-PROJECT = Path(__file__).resolve().parents[1]
 FASTA_SUFFIXES = (".fasta", ".fa", ".fna", ".fasta.gz", ".fa.gz", ".fna.gz")
 
 
@@ -101,7 +103,7 @@ def polish_sample(sample, reads, args):
 
 
 def main():
-    with (PROJECT / "config.yaml").open() as handle:
+    with (PROJECT / "config" / "config.yaml").open() as handle:
         model = yaml.safe_load(handle)["polishing"]["medaka"]["model"]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assemblies", type=Path, required=True, help="Folder of existing sample FASTAs")

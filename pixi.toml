@@ -51,5 +51,5 @@ medaka = { features = ["medaka"], no-default-feature = true }
 figures = { features = ["figures"], no-default-feature = true }
 
 [tasks]
-plassembler-db = "bash workflow/setup_plassembler_db.sh"
-autocycler-smk = "python workflow/autocycler-smk.py"
+plassembler-db = "bash bin/setup_plassembler_db.sh"
+autocycler-smk = "python bin/autocycler-smk.py"

@@ -20,6 +20,9 @@ from time import monotonic
 import yaml
 from snakemake.utils import update_config
 
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / "workflow" / "scripts"))
+
 from assembly_selection import SUPPORTED_ASSEMBLERS, get_selected_assemblers, get_subsample_count, select_tool
 from report_results import save_versions, summarize_assemblies
 from sample_sheet import load_input_samples, parse_genome_size, write_sample_sheet
@@ -110,18 +113,20 @@ def report_samples(samples, successful, outdir, log):
 
 
 def load_config(path):
+    """Load settings. Relative paths start from the file's folder, or from the folder above `config/`."""
     with path.open() as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
         raise ValueError(f"Expected a YAML mapping in {path}")
+    base = path.parent.parent if path.parent.name == "config" else path.parent
     if "working_dir" in config:
-        config["working_dir"] = str((path.parent / Path(config["working_dir"]).expanduser()).resolve())
+        config["working_dir"] = str((base / Path(config["working_dir"]).expanduser()).resolve())
     if "samples" in config:
         config.setdefault("input", config["samples"])
         del config["samples"]
     if "input" in config:
         inputs = config["input"] if isinstance(config["input"], list) else [config["input"]]
-        config["input"] = [str((path.parent / Path(value).expanduser()).absolute()) for value in inputs]
+        config["input"] = [str((base / Path(value).expanduser()).absolute()) for value in inputs]
     return config
 
 
@@ -141,8 +146,7 @@ def archive_inputs(outdir, sample_sheet, samples, config, run_id):
 
 
 def main():
-    project_dir = Path(__file__).resolve().parents[1]
-    with (project_dir / "pixi.toml").open("rb") as handle:
+    with (PROJECT / "pixi.toml").open("rb") as handle:
         manifest = tomllib.load(handle)
     workflow_version = manifest["workspace"]["version"]
     parser = argparse.ArgumentParser(
@@ -177,12 +181,12 @@ def main():
 
     outputs_group = parser.add_argument_group("Output")
     outputs_group.add_argument("-o", "--outdir", type=Path, metavar="DIR",
-                               help="Results directory (default: working_dir from config.yaml)")
+                               help="Results directory (default: working_dir from config/config.yaml)")
     outputs_group.add_argument("--temp-dir", type=Path, metavar="DIR",
                                help="Retained working files (default: <outdir>/temp)")
 
     qc_group = parser.add_argument_group("Read preparation",
-                                        "Set Filtlong quality settings in config.yaml under read_qc.filtlong.")
+                                        "Set Filtlong quality settings in config/config.yaml under read_qc.filtlong.")
     qc_group.add_argument("--trimming", choices=("on", "off"),
                           type=lambda value: "on" if value == "porechop_abi" else value,
                           help="Trim adapters with Porechop_ABI (default: on)")
@@ -230,7 +234,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        config = load_config(project_dir / "config.yaml")
+        config = load_config(PROJECT / "config" / "config.yaml")
         if args.configfile:
             update_config(config, load_config(args.configfile.expanduser().resolve()))
         execution = config["execution"]
@@ -324,14 +328,12 @@ def main():
 
     command = [
         "snakemake",
-        "--snakefile", str(Path(__file__).with_name("Snakefile").resolve()),
+        "--snakefile", str(PROJECT / "workflow" / "Snakefile"),
+        "--workflow-profile", str(PROJECT / "profiles" / "default"),
         "--directory", str(outdir),
         "--cores", str(args.cores),
-        "--rerun-incomplete",
         "--latency-wait", str(latency_wait),
         "--configfile", str(config_path),
-        "--printshellcmds",
-        "--quiet", "host",
     ]
     if keep_going:
         command.append("--keep-going")

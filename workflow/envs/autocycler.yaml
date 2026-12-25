@@ -1,0 +1,19 @@
+# Same versions as the default environment in pixi.lock.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - autocycler =0.8.2
+  - coreutils =9.12
+  - dnaapler =1.4.0
+  - flye =2.9.7
+  - metamdbg =1.4
+  - miniasm =0.3
+  - minimap2 =2.31
+  - minipolish =0.2.1
+  - myloasm =0.7.1
+  - plassembler =1.9.0
+  - racon =1.5.0
+  - raven-assembler =1.8.3
+  - samtools =1.25
+  - sed =4.10

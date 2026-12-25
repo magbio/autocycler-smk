@@ -1,0 +1,9 @@
+# Small test case. Settings left out here use the workflow defaults.
+working_dir: results
+input: config/samples.csv
+filesystem_delay: 0
+
+execution:
+  cores: 4
+read_qc:
+  porechop_threads: 4

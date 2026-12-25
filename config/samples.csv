@@ -1,0 +1,3 @@
+sample,nanopore,nanopore_2,genome_size
+isolate_01,/path/to/isolate_01.fastq.gz,,2300000
+isolate_02,/path/to/isolate_02_part1.fastq.gz,/path/to/isolate_02_part2.fastq.gz,

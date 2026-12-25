@@ -1,0 +1,2 @@
+sample,nanopore,genome_size
+test_01,../reads/test_01.fastq.gz,60000

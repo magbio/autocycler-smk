@@ -1,0 +1,267 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: Settings of the autocycler-smk workflow
+type: object
+required: [input]
+properties:
+  working_dir:
+    type: string
+    default: results
+    description: Output directory.
+  input:
+    type: [string, array]
+    items: {type: string}
+    default: config/samples.csv
+    description: Sample CSV, or a FASTQ path or list of paths for one sample.
+  sample_name:
+    type: [string, "null"]
+    default: null
+    description: Sample name for direct FASTQ input. Defaults to the first FASTQ file name.
+  temp_dir:
+    type: string
+    default: temp
+    description: Working files, relative to working_dir.
+  filesystem_delay:
+    type: number
+    minimum: 0
+    default: 1
+    description: Seconds to wait before and after each job, for network storage.
+  execution:
+    type: object
+    description: Used by the autocycler-smk command.
+    properties:
+      cores:
+        type: integer
+        minimum: 1
+        default: 16
+        description: Total CPU cores. Also sets the default threads per assembler.
+      keep_going:
+        type: boolean
+        default: true
+        description: Continue with the other samples after a failure.
+      latency_wait:
+        type: integer
+        minimum: 0
+        default: 60
+        description: Seconds to wait for output files to become visible.
+      dry_run:
+        type: boolean
+        default: false
+        description: Preview the scheduled jobs.
+  read_qc:
+    type: object
+    description: Read downsampling, adapter trimming and filtering.
+    properties:
+      trimming:
+        enum: [porechop_abi, "on", "off", true, false]
+        type: [string, boolean]
+        default: porechop_abi
+        description: Adapter trimming tool, or "off".
+      filtering:
+        enum: [filtlong, "on", "off", true, false]
+        type: [string, boolean]
+        default: filtlong
+        description: Read filtering tool, or "off".
+      porechop_args:
+        type: string
+        default: ""
+        description: Additional Porechop_ABI arguments.
+      porechop_threads:
+        type: integer
+        minimum: 1
+        default: 16
+        description: Porechop_ABI threads.
+      max_depth:
+        type: [number, "null"]
+        exclusiveMinimum: 0
+        default: 300
+        description: Randomly downsample raw reads above this depth. null keeps all reads.
+      assumed_genome_size:
+        type: integer
+        minimum: 1
+        default: 5000000
+        description: Genome size in bp used for the depth cap when none is supplied.
+      filtlong:
+        type: object
+        description: Filtlong thresholds.
+        properties:
+          min_mean_q:
+            type: number
+            default: 10
+            description: Minimum mean quality on the 0-100 scale of Filtlong.
+          min_length:
+            type: integer
+            minimum: 0
+            default: 500
+            description: Minimum read length in bp.
+          keep_percent:
+            type: number
+            default: 95
+            description: Percentage of bases to keep.
+          length_weight:
+            type: number
+            default: 0
+            description: Weight of read length in the ranking. 0 ranks reads by quality only.
+          threads:
+            type: integer
+            minimum: 1
+            default: 4
+            description: Filtering and compression threads.
+  autocycler:
+    type: object
+    description: Draft assemblies and consensus.
+    properties:
+      selected_assemblers:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          enum: [plassembler, raven, myloasm, miniasm, flye, metamdbg]
+        default: [plassembler, raven, myloasm, miniasm, flye, metamdbg]
+        description: Assemblers to run on each read subset.
+      threads_per_assembly:
+        type: [integer, "null"]
+        minimum: 1
+        default: null
+        description: Threads per assembler. null uses a quarter of the cores, and at least 4.
+      assembly_timeout:
+        type: [string, integer]
+        default: 4h
+        description: Time limit per assembly attempt.
+      read_type:
+        enum: [ont_r9, ont_r10, pacbio_clr, pacbio_hifi]
+        type: string
+        default: ont_r10
+        description: Sequencing preset.
+      min_depth_rel:
+        type: [number, "null"]
+        default: 0.1
+        description: Remove contigs below this fraction of the longest contig's depth.
+      min_depth_abs:
+        type: [number, "null"]
+        default: null
+        description: Remove contigs below this absolute depth.
+      genome_size:
+        type: object
+        description: Genome size estimation.
+        properties:
+          bp:
+            type: [integer, "null"]
+            minimum: 1
+            default: null
+            description: Genome size in bp for samples without a value in the CSV. null estimates it with Raven.
+          args:
+            type: string
+            default: ""
+            description: Additional Raven arguments for the estimate.
+      subsample:
+        type: object
+        description: Read subsets for the assemblers.
+        properties:
+          count:
+            type: integer
+            minimum: 2
+            default: 2
+            description: Number of read subsets per assembler.
+          min_read_depth:
+            type: number
+            default: 25.0
+            description: Minimum depth of a subset.
+          seed:
+            type: integer
+            default: 0
+            description: Random seed.
+      assemblers:
+        type: object
+        description: Settings per assembler. Keys are the assembler names.
+        additionalProperties:
+          type: object
+          properties:
+            threads: {type: [integer, "null"], minimum: 1}
+            timeout: {type: [string, integer, "null"]}
+            args: {type: string}
+            min_depth_rel: {type: [number, "null"]}
+            min_depth_abs: {type: [number, "null"]}
+            cluster_weight: {type: integer}
+            consensus_weight: {type: integer}
+      compress:
+        type: object
+        description: autocycler compress.
+        properties:
+          kmer:
+            type: integer
+            default: 51
+            description: K-mer length of the assembly graph.
+          max_contigs:
+            type: integer
+            default: 25
+            description: Maximum mean number of contigs per assembly.
+      cluster:
+        type: object
+        description: autocycler cluster.
+        properties:
+          cutoff:
+            type: number
+            default: 0.2
+            description: Clustering distance cutoff.
+          min_assemblies:
+            type: [integer, "null"]
+            default: null
+            description: Minimum number of assemblies supporting a cluster. null sets it automatically.
+          max_contigs:
+            type: integer
+            default: 25
+            description: Maximum mean number of contigs per assembly.
+          manual:
+            type: [string, integer, "null"]
+            default: null
+            description: Comma-separated tree node numbers for manual clustering.
+      trim:
+        type: object
+        description: autocycler trim.
+        properties:
+          min_identity:
+            type: number
+            default: 0.75
+            description: Minimum alignment identity for trimming.
+          max_unitigs:
+            type: integer
+            default: 5000
+            description: Maximum number of unitigs used in overlap alignment.
+          mad:
+            type: number
+            default: 5.0
+            description: Permitted variability of cluster lengths, in median absolute deviations.
+      combine:
+        type: object
+        description: autocycler combine.
+        properties:
+          depth_kmer:
+            type: integer
+            default: 19
+            description: K-mer length for read depth estimates.
+  polishing:
+    type: object
+    description: Consensus polishing.
+    properties:
+      tool:
+        enum: [medaka, "on", "off", true, false]
+        type: [string, boolean]
+        default: medaka
+        description: Polishing tool, or "off" to export the Autocycler consensus.
+      medaka:
+        type: object
+        description: Medaka settings.
+        properties:
+          model:
+            type: string
+            default: r1041_e82_400bps_bacterial_methylation
+            description: Model name or path to a model file.
+          args:
+            type: string
+            default: ""
+            description: Additional medaka_consensus arguments.
+          threads:
+            type: integer
+            minimum: 1
+            default: 4
+            description: Medaka threads.

@@ -13,8 +13,9 @@ The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally t
 5. [Configuration](#5-configuration)
 6. [Results and interpretation](#6-results-and-interpretation)
 7. [Workflow diagrams](#7-workflow-diagrams)
-8. [References and attribution](#8-references-and-attribution)
-9. [License](#9-license)
+8. [Repository layout](#8-repository-layout)
+9. [References and attribution](#9-references-and-attribution)
+10. [License](#10-license)
 
 ## 1. Workflow overview
 
@@ -45,7 +46,7 @@ pixi run --locked plassembler-db
 
 The local Pixi setting disables package post-link scripts. Quiet mode suppresses their skipped-script notice. The Plassembler database setup checks for its required files and reuses an existing installation. On a new machine it downloads PLSDB into `plassembler_db/`.
 
-The [manifest](pixi.toml) defines the dependencies, and the [lockfile](pixi.lock) records their resolved versions. The current lock includes Autocycler 0.8.2, Snakemake 9.27.2, Porechop_ABI 0.5.0, Filtlong 0.3.1, and DNAapler 1.4.0.
+The [manifest](pixi.toml) defines the dependencies, and the [lockfile](pixi.lock) records their resolved versions. The optional Conda environments in [`workflow/envs/`](workflow/envs) repeat the main tool versions, so update them together with the lockfile. The current lock includes Autocycler 0.8.2, Snakemake 9.27.2, Porechop_ABI 0.5.0, Filtlong 0.3.1, and DNAapler 1.4.0.
 
 ### 2.1 Medaka model
 
@@ -69,7 +70,7 @@ isolate_01,reads/isolate_01.fastq.gz,,2300000
 isolate_02,reads/isolate_02_part1.fastq.gz,reads/isolate_02_part2.fastq.gz,
 ```
 
-The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. A supplied size also sets an exact 300× read cap (see [section 4.1](#41-adapter-trimming-and-read-filtering)).
+The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. A supplied size also sets an exact 300× read cap (see [section 4.1](#41-adapter-trimming-and-read-filtering)). [`config/samples.csv`](config/samples.csv) is an example to copy.
 
 The optional `data_type` column defaults to `nanopore`. Rows labelled `nanopore` or `hybrid` are processed using their ONT reads. Relative FASTQ paths are resolved from the directory containing the CSV. Use unique sample IDs without path separators.
 
@@ -151,10 +152,10 @@ Run the wrapper without arguments to display the command-line options and exampl
 pixi run --locked autocycler-smk
 ```
 
-The bundled [`config.yaml`](config.yaml) controls the input sample sheet, output directory, read filtering, assembly and execution settings. After editing it, run the workflow with the configured settings.
+The bundled [`config/config.yaml`](config/config.yaml) controls the input sample sheet, output directory, read filtering, assembly and execution settings. After editing it, run the workflow with the configured settings.
 
 ```bash
-pixi run --locked autocycler-smk --configfile config.yaml
+pixi run --locked autocycler-smk --configfile config/config.yaml
 ```
 
 Use `--configfile settings.yaml` to supply a separate configuration. Command-line options override the corresponding YAML settings. To check the workflow version, run `pixi run --locked autocycler-smk --version`.
@@ -185,14 +186,32 @@ Independent samples continue by default when an individual sample fails. If a FA
 
 For network storage, the workflow pauses for one second before and after each shell job to allow file modification times to settle. The wrapper also allows up to 60 seconds for output files to become visible. These settings are defined in the YAML configuration.
 
-### 3.6 Command-line options
+### 3.6 Run with Snakemake directly
+
+The workflow follows the standard Snakemake layout, so it also runs without the wrapper. Edit `config/samples.csv` and `config/config.yaml`, then run Snakemake from the repository root. Pixi is the default way to install the software. As an alternative, `--sdm conda` makes Snakemake install the same tool versions from [`workflow/envs/`](workflow/envs), without Pixi. Install the [Plassembler database](config/README.md#plassembler-database) first.
+
+```bash
+snakemake --cores 16 --sdm conda --dry-run
+snakemake --cores 16 --sdm conda
+```
+
+Snakemake loads [`profiles/default`](profiles/default/config.yaml) automatically. The wrapper adds the run log, sample status table, assembly summary and version reports, which plain Snakemake runs do not produce.
+
+To check an installation, run the small simulated test case with Pixi or with Conda. The results appear in `.test/results/`. Both Plassembler attempts fail in this test because the simulated 60 kb genome is too small to be recognised as a chromosome. The other assemblers and the final assembly should succeed.
+
+```bash
+pixi run --locked autocycler-smk --configfile .test/config/config.yaml -c 4
+snakemake --cores 4 --sdm conda --directory .test
+```
+
+### 3.7 Command-line options
 
 | Option | Meaning | Default |
 |---|---|---|
-| `-i`, `--input` | Sample CSV or one sample's FASTQ files | `config.yaml` → `input` |
+| `-i`, `--input` | Sample CSV or one sample's FASTQ files | `config/config.yaml` → `input` |
 | `--sample-name` | Sample name for direct FASTQ input | First FASTQ basename |
 | `--genome-size BP` | Genome size in bases for samples without a CSV size | Estimate with Raven |
-| `-o`, `--outdir` | Workflow output directory | `config.yaml` → `working_dir` |
+| `-o`, `--outdir` | Workflow output directory | `config/config.yaml` → `working_dir` |
 | `-c`, `--cores` | Total CPU cores available to Snakemake | 16 |
 | `--temp-dir` | Location for retained working files | `<outdir>/temp` |
 | `-a`, `--assemblers` | Select one or more assembly programs | plassembler, raven, myloasm, miniasm, flye, metamdbg |
@@ -200,12 +219,12 @@ For network storage, the workflow pauses for one second before and after each sh
 | `--trimming {on,off}` | Trim adapters with Porechop_ABI | on |
 | `--filtering {on,off}` | Filter reads with Filtlong | on |
 | `--medaka_polishing {on,off}` | Polish the Autocycler consensus with Medaka | on |
-| `--configfile` | YAML file overriding the standard settings | Bundled `config.yaml` |
+| `--configfile` | YAML file overriding the standard settings | Bundled `config/config.yaml` |
 | `--dry-run`, `--no-dry-run` | Preview the scheduled work | Disabled |
 | `--version` | Display the workflow version | |
 | `--help` | Display CLI help | |
 
-The [command-line wrapper](workflow/autocycler-smk.py) supplies the sample sheet and output directory to the [Snakefile](workflow/Snakefile), which includes the read-quality and assembly rules.
+The [command-line wrapper](bin/autocycler-smk.py) supplies the sample sheet and output directory to the [Snakefile](workflow/Snakefile), which includes the read-quality, assembly and polishing rules. Its fixed Snakemake options are in the [default profile](profiles/default/config.yaml).
 
 Existing commands using `--samples` and configuration files using `samples` are also accepted.
 
@@ -269,7 +288,7 @@ Medaka is on by default. It aligns the preprocessed ONT read set to the Autocycl
 To polish existing assemblies independently of the assembly workflow, supply a folder containing FASTAs named for the sample IDs and a CSV listing the corresponding ONT reads.
 
 ```bash
-pixi run --locked python workflow/medaka_correct_assemblies.py \
+pixi run --locked python bin/medaka_correct_assemblies.py \
   --assemblies results/3_results_all_samples/0_final_assembly \
   --samples samples.csv --outdir results/medaka_corrected --threads 8
 ```
@@ -278,134 +297,13 @@ Add `--sample ID` to polish selected samples. The script uses the reads listed i
 
 ## 5. Configuration
 
-The defaults are defined in [`config.yaml`](config.yaml).
+The defaults are defined in [`config/config.yaml`](config/config.yaml). The [configuration guide](config/README.md) describes the sample sheet, every setting and how relative paths are resolved.
 
-### 5.1 General and read preprocessing settings
-
-| Configuration key | Default | Description |
-|---|---:|---|
-| `working_dir` | . | Workflow results directory |
-| `input` | 1_input_samples/samples.csv | Sample CSV or one sample's FASTQ path or list of paths. The default CSV is not included, so create it or use `-i` |
-| `sample_name` | null | Name for direct FASTQ input, defaulting to the first FASTQ basename |
-| `temp_dir` | temp | Working directory, relative to the output directory |
-| `filesystem_delay` | 1 | Seconds to allow filesystem timestamps to settle before and after each job |
-| `execution.cores` | 16 | Total CPU cores for Snakemake |
-| `execution.keep_going` | true | Continue independent samples after a failure |
-| `execution.latency_wait` | 60 | Seconds to wait for output files to become visible |
-| `execution.dry_run` | false | Preview the scheduled jobs |
-| `read_qc.trimming` | porechop_abi | Adapter trimming tool or `off` |
-| `read_qc.filtering` | filtlong | Read filtering tool or `off` |
-| `read_qc.porechop_args` | `""` | Additional Porechop_ABI arguments |
-| `read_qc.max_depth` | 300 | Randomly downsample raw reads above this depth, or `null` to keep all reads |
-| `read_qc.assumed_genome_size` | 5000000 | Genome size in bases used for the depth cap when none is supplied |
-| `read_qc.filtlong.min_mean_q` | 10 | Filtlong threshold on its 0–100 quality scale |
-| `read_qc.filtlong.min_length` | 500 | Minimum read length in bp |
-| `read_qc.filtlong.keep_percent` | 95 | Percentage of bases to retain by read ranking |
-| `read_qc.filtlong.length_weight` | 0 | Weight of read length in the Filtlong ranking. Filtlong's own default is 1 |
-| `autocycler.selected_assemblers` | All six | Assemblers to run on each read subset |
-| `autocycler.threads_per_assembly` | null | Threads for each assembler and the other multithreaded Autocycler steps. `null` uses a quarter of the cores, and at least 4 |
-| `autocycler.assembly_timeout` | 4h | Time limit per assembler attempt |
-| `autocycler.read_type` | ont_r10 | ONT R10 sequencing preset |
-| `autocycler.min_depth_rel` | 0.1 | Relative contig depth filter |
-| `autocycler.min_depth_abs` | null | Optional absolute contig depth filter |
-
-Set the total CPU budget through `execution.cores` or `--cores`. Snakemake scales each rule's thread request to fit that budget. By default each assembler receives a quarter of the cores, and at least 4, so four assemblies run at once. To run more assemblies side by side, set a lower `autocycler.threads_per_assembly`. For example, 8 threads lets all twelve default assemblies of a sample run together on 100 cores. The default uses six assemblers and two subsets. Each additional subset schedules one assembly attempt for every selected assembler.
-
-### 5.2 Individual assembler settings
-
-The `autocycler.assemblers` section accepts independent settings for `plassembler`, `raven`, `myloasm`, `miniasm`, `flye` and `metamdbg`.
-
-| Setting | Default | Description |
-|---|---|---|
-| `threads` | null | Inherit `threads_per_assembly` or set a tool-specific thread count |
-| `timeout` | null | Inherit `assembly_timeout` or set a tool-specific time limit |
-| `args` | `""` | Additional native assembler options, passed through `autocycler helper --args` |
-| `min_depth_rel` | Global setting | Override the relative contig depth filter for this assembler |
-| `min_depth_abs` | Global setting | Override the absolute contig depth filter for this assembler |
-| `flye.consensus_weight` | 2 | Weight assigned to Flye contigs during consensus resolution |
-| `plassembler.cluster_weight` | 3 | Clustering weight assigned to circular Plassembler contigs |
-
-Omitting a per-assembler depth filter inherits the corresponding global value. An explicit `null` disables that filter. Enter `args` as a quoted, whitespace-separated string. For example, the following configuration requests additional Flye polishing iterations and a separate Raven polishing setting.
-
-```yaml
-autocycler:
-  assemblers:
-    flye:
-      timeout: 6h
-      args: "--iterations 2 --min-overlap 3000"
-    raven:
-      args: "--polishing-rounds 3"
-```
-
-The helper supplies the assembler's input and output paths, allocated threads and sequencing preset where applicable. With the locked Autocycler 0.8.2 version, the helper splits the extra-argument string on whitespace, so values such as paths must be single tokens. For the Miniasm/Minipolish combination the extra arguments reach Miniasm. [Autocycler helper documentation](https://github.com/rrwick/Autocycler/wiki/Autocycler-helper)
-
-### 5.3 Autocycler stage settings
-
-The configuration also exposes options in the locked Autocycler version for subsampling and consensus generation.
-
-| Configuration key under `autocycler` | Default | Description |
-|---|---:|---|
-| `genome_size.bp` | null | Known size in bases for samples without a CSV value, estimated with Raven when null |
-| `genome_size.args` | `""` | Additional Raven arguments used during genome size estimation |
-| `subsample.count` | 2 | Number of read subsets, at least two |
-| `subsample.min_read_depth` | 25.0 | Minimum subset read depth |
-| `subsample.seed` | 0 | Seed for reproducible read subsampling |
-| `compress.kmer` | 51 | Graph k-mer length |
-| `compress.max_contigs` | 25 | Maximum mean contig count per input assembly |
-| `cluster.cutoff` | 0.2 | Hierarchical clustering distance cutoff |
-| `cluster.min_assemblies` | null | Minimum number of supporting assemblies, automatic when null |
-| `cluster.max_contigs` | 25 | Maximum mean contig count per input assembly |
-| `cluster.manual` | null | Optional comma-separated clustering tree node numbers |
-| `trim.min_identity` | 0.75 | Minimum identity for trimming alignments |
-| `trim.max_unitigs` | 5000 | Maximum unitigs used in overlap alignment |
-| `trim.mad` | 5.0 | Permitted cluster length variability in median absolute deviations |
-| `combine.depth_kmer` | 19 | K-mer length for estimating read depth |
-
-### 5.4 Polishing settings
-
-| Configuration key | Default | Description |
-|---|---|---|
-| `polishing.tool` | medaka | Use `medaka` for ONT-read consensus polishing or `"off"` to export the Autocycler consensus directly |
-| `polishing.medaka.model` | r1041_e82_400bps_bacterial_methylation | Model name or local model file |
-| `polishing.medaka.args` | `""` | Additional `medaka_consensus` options |
-
-### 5.5 Configuration file example
-
-Relative `working_dir` and `input` paths in YAML are interpreted relative to the configuration file in which they are defined. Relative `temp_dir` values are interpreted relative to `working_dir`. Paths supplied through command-line options are resolved from the invoking directory.
-
-The following YAML sets the Filtlong keep fraction to 90%, a total CPU budget of 32 cores and continued processing after individual failures. Save it as `settings.yaml`.
-
-```yaml
-working_dir: results
-input: samples.csv
-temp_dir: temp
-filesystem_delay: 2
-
-execution:
-  cores: 32
-  keep_going: true
-  latency_wait: 120
-  dry_run: false
-
-read_qc:
-  trimming: porechop_abi
-  filtering: filtlong
-  filtlong:
-    keep_percent: 90
-autocycler:
-  selected_assemblers: [flye, raven, myloasm, miniasm, metamdbg, plassembler]
-  assembly_timeout: 6h
-  subsample:
-    count: 2
-polishing:
-  tool: medaka
-```
+To change settings, edit `config/config.yaml`, or save only the values you want to change in your own YAML file and pass it with `--configfile`. Your file is merged with the defaults, and command-line options take precedence over both.
 
 ```bash
 pixi run --locked autocycler-smk --configfile settings.yaml
 ```
-
-The configuration override merges with the bundled defaults. Explicit command-line arguments take precedence over their configuration entries, including the execution options.
 
 ## 6. Results and interpretation
 
@@ -515,7 +413,27 @@ The folder `3_results_all_samples/version/<run_id>/` contains `software_versions
 
 *Rule-level view of the default workflow. Each named assembler rule represents two independent jobs for a sample at the default subset count. The cluster-to-trim connection represents the dynamic checkpoint callback. The separate read-input connection to `autocycler_combine` is used for read depth estimation.*
 
-## 8. References and attribution
+## 8. Repository layout
+
+```text
+autocycler-smk/
+├── bin/                             # Commands: wrapper, Medaka for existing assemblies, database setup
+├── config/                          # Settings, example sample sheet and configuration guide
+├── docs/                            # Figures and license texts
+├── profiles/default/                # Default Snakemake options
+├── workflow/
+│   ├── Snakefile
+│   ├── rules/                       # One file per workflow stage
+│   ├── scripts/                     # Python modules used by the rules and commands
+│   ├── envs/                        # Conda environments
+│   └── schemas/                     # Checks and describes the settings
+├── .test/                           # Small simulated test case
+├── .snakemake-workflow-catalog.yml  # Settings for the Snakemake workflow catalog
+├── pixi.toml                        # Pixi environments and commands
+└── pixi.lock
+```
+
+## 9. References and attribution
 
 - Wick RR et al. Autocycler: long-read consensus assembly for bacterial genomes. *Bioinformatics* (2025). [doi:10.1093/bioinformatics/btaf474](https://doi.org/10.1093/bioinformatics/btaf474).
 - The assembly stages and weighting are adapted from Ryan Wick’s Autocycler workflow. [Autocycler documentation](https://github.com/rrwick/Autocycler/wiki) and [upstream assembly workflow](https://github.com/rrwick/Autocycler/tree/dabc1a9c5bfb2ab089863ee50124e90438916ed5/pipelines/Automated_Autocycler_Bash_script_by_Ryan_Wick).
@@ -524,10 +442,10 @@ The folder `3_results_all_samples/version/<run_id>/` contains `software_versions
 - [Snakemake](https://snakemake.readthedocs.io/) and [Pixi](https://pixi.sh/) for workflow scheduling and environment management.
 - [SlitherFlow](https://github.com/mikemartinez99/slitherFlow) and [SnakeVision](https://github.com/OpenOmics/snakevision) for the workflow figures.
 
-## 9. License
+## 10. License
 
 The autocycler-smk wrapper is licensed under the BSD 3-Clause License. See [LICENSE](LICENSE).
 
 [Autocycler](https://github.com/rrwick/Autocycler) itself, by Ryan Wick, is licensed under the GNU General Public License, version 3 (GPL-3.0). The wrapper installs and runs it as a separate program, and its license is unchanged.
 
-One file is an exception to the BSD license. The [assembly rules](workflow/rules/10_assembly_autocycler.smk) are adapted from Ryan Wick's GPL-3.0 Autocycler script and remain under [GPL-3.0](LICENSES/GPL-3.0.txt). The other tools used by the workflow keep their own licenses.
+The [assembly rules](workflow/rules/10_assembly_autocycler.smk) and their [settings and input functions](workflow/rules/10_assembly_common.smk) are exceptions to the BSD license. They are adapted from Ryan Wick's GPL-3.0 Autocycler script and remain under [GPL-3.0](docs/LICENSES/GPL-3.0.txt). The other tools used by the workflow keep their own licenses.

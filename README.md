@@ -21,7 +21,7 @@ The workflow begins with demultiplexed Oxford Nanopore FASTQ files, optionally d
 
 Each sample starts with demultiplexed ONT reads from one or more FASTQ files. Give FASTQ files directly for one sample, or use a sample CSV for multiple samples. Snakemake schedules the same workflow independently for each sample.
 
-[![ONT workflow with optional read downsampling, adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, and Medaka polishing](docs/figures/workflow.png)](docs/figures/workflow.svg)
+[![ONT workflow with optional read downsampling, adapter trimming and read filtering, six parallel assemblers, Autocycler consensus, and Medaka polishing](docs/figures/workflow.png)](docs/figures/workflow.svg?raw=true)
 
 1. **Prepare the reads.** Rasusa randomly downsamples raw reads above 300× depth, Porechop_ABI trims adapters, and Filtlong filters reads by length and quality. All three steps are on by default and can be switched independently with `--downsampling`, `--trimming` and `--filtering`.
 2. **Generate draft assemblies.** Autocycler uses the supplied genome size or estimates it with Raven, then generates two read subsets by default. Each of the six assemblers in the figure processes both subsets, giving 12 draft attempts per sample. Use `--assemblers` and `--subsamples` to change this.
@@ -421,7 +421,7 @@ The folder `3_results_all_samples/version/<run_id>/` contains `software_versions
 
 ### 7.1 Rule dependencies
 
-[![SnakeVision rule dependency graph showing individual assembler rules and the complete consensus path](docs/figures/snakevision.png)](docs/figures/snakevision.svg)
+[![SnakeVision rule dependency graph showing individual assembler rules and the complete consensus path](docs/figures/snakevision.png)](docs/figures/snakevision.svg?raw=true)
 
 *Rule-level view of the default workflow. Each named assembler rule represents two independent jobs for a sample at the default subset count. The cluster-to-trim connection represents the dynamic checkpoint callback. The separate read-input connection to `autocycler_combine` is used for read depth estimation.*
 

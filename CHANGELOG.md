@@ -2,7 +2,7 @@
 
 ## 0.4.0 (2026-12-28)
 
-This version improves the assembly of samples with short reads, and shows which assemblies are complete.
+This version changes how reads are selected, filters the draft assemblies before the consensus, and adds a quality summary.
 
 ### Added
 

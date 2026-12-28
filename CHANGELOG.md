@@ -1,10 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-28)
 
 ### Added
 
 - Contigs of the ONT control strand DCS, a 3.6 kb fragment of phage lambda, are removed from the final assembly. The removed contigs are saved for each sample and counted in the new column `dcs_contigs_removed` of `assembly_summary.tsv`. Use `--dcs-removal off` or `dcs_removal.tool: "off"` to keep them.
+- Contigs shorter than 1,000 bp are removed from the final assembly. The removed contigs are saved for each sample and counted in the new column `short_contigs_removed`. Change the length with `--min-contig-length` or `contig_filter.min_length`, and use 0 to keep all contigs.
+- The preprocessed reads are mapped to the assembly to calculate the mean coverage of each contig and sample. The sample value is in the new column `mean_coverage_x`.
+- Contigs with a mean read coverage below 10× are removed from the final assembly, saved for each sample and counted in the new column `low_coverage_contigs_removed`. Change the limit with `--min-contig-coverage` or `contig_filter.min_coverage`, and use 0 to keep all contigs.
+- The results of all contig filters are in one folder for each sample, `4_contig_filter/`.
+
+### Changed
+
+- Filtlong keeps reads from 1,000 bp (previously 500 bp). Continuing an existing results folder with the new default repeats the filtering and all later steps. To avoid this, set `read_qc.filtlong.min_length: 500`.
+- The `seqkit stats` command of the assembly summary is written only to the run log, so that the list of successful and failed samples stays visible in the terminal.
+- `software_versions.tsv` lists only the main tools selected for the run, each once. All installed packages remain in `installed_packages.tsv`.
 
 ## 0.2.0 (2026-12-25)
 

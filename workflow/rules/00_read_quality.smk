@@ -97,7 +97,7 @@ rule run_filtlong:
     params:
         tool=filtering_tool,
         min_mean_q=float(filtlong.get("min_mean_q", 10)),
-        min_length=int(filtlong.get("min_length", 500)),
+        min_length=int(filtlong.get("min_length", 1000)),
         length_weight=float(filtlong.get("length_weight", 0)),
         keep_percent=float(filtlong.get("keep_percent", 95)),
         compression_threads=lambda wildcards, threads: max(1, threads - 1),

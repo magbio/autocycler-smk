@@ -27,8 +27,18 @@ digraph snakemake_dag {
 	20[label = "run_seqkit_rename", color = "0.61 0.6 0.85", style="rounded"];
 	21[label = "remove_dcs_contigs", color = "0.51 0.6 0.85", style="rounded"];
 	22[label = "map_contigs_to_dcs", color = "0.37 0.6 0.85", style="rounded"];
+	23[label = "filter_short_contigs", color = "0.26 0.6 0.85", style="rounded"];
 	1 -> 0
-	21 -> 1
+	24[label = "map_reads_to_contigs", color = "0.33 0.6 0.85", style="rounded"];
+	25[label = "calculate_coverage", color = "0.16 0.6 0.85", style="rounded"];
+	26[label = "filter_low_coverage_contigs", color = "0.23 0.6 0.85", style="rounded"];
+	26 -> 1
+	23 -> 26
+	25 -> 26
+	24 -> 25
+	23 -> 24
+	6 -> 24
+	21 -> 23
 	18 -> 21
 	22 -> 21
 	18 -> 22

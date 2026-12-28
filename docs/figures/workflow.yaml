@@ -103,7 +103,7 @@ lines:
         label: below
       - name: Final FASTA
         rule: final_autocycler_assembly
-        x: 1904
+        x: 2024
         label: below
   medaka:
     name: Optional step
@@ -121,6 +121,11 @@ lines:
         tool: minimap2 · SeqKit
         rule: remove_dcs_contigs
         x: 1789
+        label: above
+      - name: Contig filter
+        tool: 1 kb · 10×
+        rule: filter_low_coverage_contigs
+        x: 1909
         label: above
   flye:
     name: Flye

@@ -1,10 +1,6 @@
 rule final_autocycler_assembly:
     input:
-        fasta=(
-            rules.remove_dcs_contigs.output.fasta
-            if dcs_tool == "minimap2"
-            else polished_fasta
-        ),
+        fasta=rules.filter_low_coverage_contigs.output.fasta,
     output:
         ensure(str(assembly_dir_all / "{sample}.fasta"), non_empty=True),
     log:

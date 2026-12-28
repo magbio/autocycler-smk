@@ -24,7 +24,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "workflow" / "scripts"))
 
 from assembly_selection import SUPPORTED_ASSEMBLERS, get_selected_assemblers, get_subsample_count, select_tool
-from report_results import save_versions, summarize_assemblies
+from report_results import list_main_software, save_versions, summarize_assemblies
 from sample_sheet import load_input_samples, parse_genome_size, write_sample_sheet
 
 
@@ -227,6 +227,14 @@ def main():
                            type=lambda value: "on" if value == "minimap2" else value,
                            help="Remove contigs of the ONT control strand DCS (phage lambda) (default: on)")
 
+    filter_group = parser.add_argument_group("Contig filter")
+    filter_group.add_argument("--min-contig-length", type=int, metavar="BP",
+                              help="Remove shorter contigs from the final assembly (default: 1000)\n"
+                                   "Use 0 to keep all contigs.")
+    filter_group.add_argument("--min-contig-coverage", type=float, metavar="X",
+                              help="Remove contigs with a lower mean read coverage (default: 10)\n"
+                                   "Use 0 to keep all contigs.")
+
     execution_group = parser.add_argument_group("Execution settings")
     execution_group.add_argument("-c", "--cores", type=int, metavar="N", help="Total CPU cores (default: 16)")
     execution_group.add_argument("--dry-run", action=argparse.BooleanOptionalAction, default=None,
@@ -294,6 +302,19 @@ def main():
         if args.dcs_removal is not None:
             dcs_removal["tool"] = args.dcs_removal
         dcs_removal["tool"] = select_tool(dcs_removal.get("tool", "minimap2"), "minimap2")
+        contig_filter = config.setdefault("contig_filter", {})
+        if args.min_contig_length is not None:
+            contig_filter["min_length"] = args.min_contig_length
+        min_contig_length = contig_filter.setdefault("min_length", 1000)
+        if type(min_contig_length) is not int or min_contig_length < 0:
+            raise ValueError("The minimum contig length (--min-contig-length or contig_filter.min_length) "
+                             "must be a whole number in bp. Use 0 to keep all contigs")
+        if args.min_contig_coverage is not None:
+            contig_filter["min_coverage"] = args.min_contig_coverage
+        min_contig_coverage = contig_filter.setdefault("min_coverage", 10)
+        if type(min_contig_coverage) not in (int, float) or not 0 <= min_contig_coverage < math.inf:
+            raise ValueError("The minimum contig coverage (--min-contig-coverage or contig_filter.min_coverage) "
+                             "must be a number. Use 0 to keep all contigs")
         if any(type(threads) is not int or threads < 1 for threads in (
             read_qc.get("porechop_threads", 16), read_qc["filtlong"].get("threads", 4),
             polishing["medaka"].get("threads", 4),
@@ -378,6 +399,8 @@ def main():
         emit(f"Read filtering: {read_qc['filtering']}", log)
         emit(f"Consensus polishing: {polishing['tool']}", log)
         emit(f"DCS control strand removal: {dcs_removal['tool']}", log)
+        emit("Contig length filter: " + (f"{min_contig_length} bp" if min_contig_length else "off"), log)
+        emit("Contig coverage filter: " + (f"{min_contig_coverage:g}x" if min_contig_coverage else "off"), log)
         emit(f"autocycler-smk version: {workflow_version}", log)
         if sample_sheet is not None:
             emit(f"Original sample sheet: {sample_sheet}", log)
@@ -398,16 +421,23 @@ def main():
             try:
                 summarize_assemblies(outdir, {sample: target for sample, target in targets.items()
                                              if sample in successful}, args.cores, lambda message: emit(message, log),
-                                     polishing=polishing['tool'], dcs_removal=dcs_removal['tool'])
+                                     log, polishing=polishing['tool'], dcs_removal=dcs_removal['tool'],
+                                     min_contig_length=min_contig_length)
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-                emit(f"Could not summarize assemblies: {error}", log)
-                if isinstance(error, subprocess.CalledProcessError) and error.stderr:
-                    emit(error.stderr.rstrip(), log)
+                if isinstance(error, subprocess.CalledProcessError):
+                    emit(f"Could not summarize assemblies: seqkit stats failed with exit code {error.returncode}", log)
+                    if error.stderr:
+                        emit(error.stderr.rstrip(), log)
+                else:
+                    emit(f"Could not summarize assemblies: {error}", log)
                 returncode = returncode or 1
         elif missing:
             returncode = returncode or 1
         try:
+            estimate_genome_size = genome_size_settings["bp"] is None and any(
+                samples[sample].genome_size is None for sample in active)
             save_versions(results_dir / "version" / run_id, manifest, lambda message: emit(message, log),
+                          list_main_software(config, estimate_genome_size),
                           medaka_selected=polishing['tool'] == 'medaka')
         except (OSError, ValueError, KeyError) as error:
             emit(f"Could not save version report: {error}", log)

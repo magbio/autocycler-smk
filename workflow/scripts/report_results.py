@@ -8,6 +8,17 @@ from pathlib import Path
 import yaml
 
 
+# Packages that provide each assembler.
+ASSEMBLER_PACKAGES = {
+    "plassembler": ("plassembler",),
+    "raven": ("raven-assembler",),
+    "myloasm": ("myloasm",),
+    "miniasm": ("miniasm", "minipolish"),
+    "flye": ("flye",),
+    "metamdbg": ("metamdbg",),
+}
+
+
 def write_tsv(path, fields, rows):
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, delimiter="\t", lineterminator="\n")
@@ -48,22 +59,34 @@ def draft_statistics(path, emit):
         return {}
 
 
-def count_removed_dcs(path, emit):
+def count_contigs(path, emit):
     try:
-        return len(path.read_text().split())
+        with path.open() as handle:
+            return sum(line.startswith(">") for line in handle)
     except OSError as error:
-        emit(f"DCS removal metadata unavailable in {path}: {error}")
+        emit(f"Removed contigs unavailable in {path}: {error}")
         return None
 
 
-def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off", dcs_removal="off"):
+def read_mean_coverage(path, emit):
+    try:
+        with path.open(newline="") as handle:
+            return next(csv.DictReader(handle, delimiter="\t"))["mean_coverage"]
+    except (OSError, KeyError, StopIteration) as error:
+        emit(f"Mean coverage unavailable in {path}: {error}")
+        return None
+
+
+def summarize_assemblies(outdir, assemblies, threads, emit, log, polishing="off", dcs_removal="off",
+                         min_contig_length=0):
     """Summarize final FASTAs and the corresponding Autocycler metrics."""
     results_dir = outdir / "3_results_all_samples"
     stats = {}
     if assemblies:
         command = ["seqkit", "stats", "--all", "--tabular", "--threads", str(threads),
                    *map(str, assemblies.values())]
-        emit(shlex.join(command))
+        # The command lists every sample, so it goes to the log file and not to the terminal.
+        print(shlex.join(command), file=log, flush=True)
         result = subprocess.run(command, capture_output=True, text=True, check=True)
         if result.stderr.strip():
             emit(result.stderr.rstrip())
@@ -73,7 +96,9 @@ def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off", dcs
     assembly_rows = []
     for sample, fasta in assemblies.items():
         stat = stats[fasta.resolve()]
-        sample_dir = outdir / "2_results_per_sample" / sample / "2_autocycler_assembly_ont"
+        results_per_sample = outdir / "2_results_per_sample" / sample
+        sample_dir = results_per_sample / "2_autocycler_assembly_ont"
+        contig_filter = results_per_sample / "4_contig_filter"
         consensus = read_metrics(sample_dir / "autocycler_assembly.yaml", emit)
         clustering = read_metrics(sample_dir / "clustering.yaml", emit)
         row = {
@@ -91,8 +116,12 @@ def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off", dcs
             "qc_pass_clusters": clustering.get("pass_cluster_count"),
             "qc_fail_clusters": clustering.get("fail_cluster_count"),
             "overall_clustering_score": clustering.get("overall_clustering_score"),
-            "dcs_contigs_removed": None if dcs_removal == "off" else count_removed_dcs(
-                outdir / "2_results_per_sample" / sample / "4_dcs_removal" / "dcs_contigs.txt", emit),
+            "mean_coverage_x": read_mean_coverage(contig_filter / "coverage_sample.tsv", emit),
+            "dcs_contigs_removed": None if dcs_removal == "off" else count_contigs(
+                contig_filter / "dcs_contigs.fasta", emit),
+            "short_contigs_removed": None if min_contig_length == 0 else count_contigs(
+                contig_filter / "short_contigs.fasta", emit),
+            "low_coverage_contigs_removed": count_contigs(contig_filter / "low_coverage_contigs.fasta", emit),
             "assembly": fasta,
             **draft_statistics(sample_dir / "joblog.tsv", emit),
         }
@@ -113,15 +142,38 @@ def summarize_assemblies(outdir, assemblies, threads, emit, polishing="off", dcs
     write_tsv(summary, (
         "sample", "polishing", "assembly_bp", "contigs", "n50_bp", "l50", "largest_contig_bp", "gc_pct", "n_bases",
         "consensus_unitigs", "fully_resolved", "clusters", "circular_clusters", "linear_clusters", "other_clusters",
-        "mean_read_depth_x", "qc_pass_clusters", "qc_fail_clusters", "overall_clustering_score",
+        "mean_read_depth_x", "mean_coverage_x", "qc_pass_clusters", "qc_fail_clusters", "overall_clustering_score",
         "draft_assemblies_attempted", "draft_assemblies_successful", "draft_assemblies_failed",
-        "failed_assembly_attempts", "dcs_contigs_removed", "assembly",
+        "failed_assembly_attempts", "dcs_contigs_removed", "short_contigs_removed",
+        "low_coverage_contigs_removed", "assembly",
     ), assembly_rows)
     emit(f"Assembly summary: {summary}")
 
 
-def save_versions(directory, manifest, emit, medaka_selected=False):
-    """Record installed package versions from the execution environments."""
+def list_main_software(config, estimate_genome_size):
+    """List the main tools of a run as (environment, package), each once and in workflow order."""
+    read_qc = config["read_qc"]
+    assemblers = config["autocycler"]["selected_assemblers"]
+    software = [("default", "snakemake-minimal")]
+    if read_qc["downsampling"] != "off":
+        software.append(("default", "rasusa"))
+    if read_qc["trimming"] != "off":
+        software.append(("porechop", "porechop_abi"))
+    software.append(("default", "seqkit"))
+    if read_qc["filtering"] != "off":
+        software.append(("default", "filtlong"))
+    software.append(("default", "autocycler"))
+    if estimate_genome_size:
+        software.append(("default", "raven-assembler"))
+    software += [("default", package) for assembler in assemblers for package in ASSEMBLER_PACKAGES[assembler]]
+    if config["polishing"]["tool"] != "off":
+        software.append(("medaka", "medaka"))
+    software += [("default", "minimap2"), ("default", "samtools")]
+    return list(dict.fromkeys(software))
+
+
+def save_versions(directory, manifest, emit, software, medaka_selected=False):
+    """Record the versions of the main tools, and of all packages in the execution environments."""
     directory.mkdir(parents=True, exist_ok=True)
     version_fields = ("environment", "software", "version", "build")
     tools = [{"environment": "workflow", "software": "autocycler-smk",
@@ -134,16 +186,13 @@ def save_versions(directory, manifest, emit, medaka_selected=False):
         tools.append({"environment": "host", "software": "pixi"})
 
     prefix = Path(sys.prefix)
-    environments = {
-        "default": (prefix, set(manifest["dependencies"]) | {"python"}),
-        "porechop": (prefix.parent / "porechop", set(manifest["feature"]["porechop"]["dependencies"]) | {"python"}),
-    }
+    environments = {"default": prefix, "porechop": prefix.parent / "porechop"}
     medaka_prefix = prefix.parent / "medaka"
     if medaka_selected or (medaka_prefix / "conda-meta").is_dir():
-        environments["medaka"] = (medaka_prefix, set(manifest["feature"]["medaka"]["dependencies"]) | {"python"})
+        environments["medaka"] = medaka_prefix
     packages = []
-    for environment, (environment_prefix, expected) in environments.items():
-        observed = set()
+    for environment, environment_prefix in environments.items():
+        observed = False
         for metadata in sorted((environment_prefix / "conda-meta").glob("*.json")):
             try:
                 package = json.loads(metadata.read_text())
@@ -153,15 +202,13 @@ def save_versions(directory, manifest, emit, medaka_selected=False):
             except (OSError, ValueError, KeyError) as error:
                 emit(f"Could not read package metadata {metadata}: {error}")
                 continue
-            observed.add(name)
+            observed = True
             packages.append(row)
-            if name in expected or any(file.startswith("bin/") for file in package.get("files", [])):
-                tools.append(row)
-        for name in sorted(expected - observed):
-            tools.append({"environment": environment, "software": name})
         if not observed:
             emit(f"Installed package metadata unavailable for environment {environment}: {environment_prefix}")
 
+    installed = {(row["environment"], row["software"]): row for row in packages}
+    tools += [installed.get(tool, {"environment": tool[0], "software": tool[1]}) for tool in software]
     write_tsv(directory / "software_versions.tsv", version_fields, tools)
     write_tsv(directory / "installed_packages.tsv", version_fields, packages)
     emit(f"Software versions: {directory / 'software_versions.tsv'}")

@@ -70,7 +70,7 @@ Without the database, the Plassembler assemblies fail and the workflow continues
 | `read_qc.max_depth` | 300 | Randomly downsample raw reads above this depth |
 | `read_qc.assumed_genome_size` | 5000000 | Genome size in bases used for the depth cap when none is supplied |
 | `read_qc.filtlong.min_mean_q` | 10 | Filtlong threshold on its 0–100 quality scale |
-| `read_qc.filtlong.min_length` | 500 | Minimum read length in bp |
+| `read_qc.filtlong.min_length` | 1000 | Minimum read length in bp |
 | `read_qc.filtlong.keep_percent` | 95 | Percentage of bases to retain by read ranking |
 | `read_qc.filtlong.length_weight` | 0 | Weight of read length in the Filtlong ranking. Filtlong's own default is 1 |
 | `read_qc.filtlong.threads` | 4 | Filtering and compression threads |
@@ -148,6 +148,13 @@ The configuration also exposes options in the locked Autocycler version for subs
 |---|---|---|
 | `dcs_removal.tool` | minimap2 | Use `minimap2` to find and remove contigs of the ONT control strand DCS (phage lambda), or `"off"` to keep them |
 | `dcs_removal.min_dcs_percent` | 50 | Remove contigs that consist of DCS to at least this percentage |
+
+### Contig length and coverage filter
+
+| Configuration key | Default | Description |
+|---|---|---|
+| `contig_filter.min_length` | 1000 | Remove contigs shorter than this length in bp from the final assembly. 0 keeps all contigs |
+| `contig_filter.min_coverage` | 10 | Remove contigs with a lower mean read coverage from the final assembly. 0 keeps all contigs |
 
 ## Example
 

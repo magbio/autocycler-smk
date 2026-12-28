@@ -96,7 +96,7 @@ properties:
           min_length:
             type: integer
             minimum: 0
-            default: 500
+            default: 1000
             description: Minimum read length in bp.
           keep_percent:
             type: number
@@ -285,3 +285,17 @@ properties:
         maximum: 100
         default: 50
         description: Remove contigs that consist of DCS to at least this percentage.
+  contig_filter:
+    type: object
+    description: Length and coverage filter for the final assembly.
+    properties:
+      min_length:
+        type: integer
+        minimum: 0
+        default: 1000
+        description: Remove contigs shorter than this length in bp. 0 keeps all contigs.
+      min_coverage:
+        type: number
+        minimum: 0
+        default: 10
+        description: Remove contigs with a lower mean read coverage. 0 keeps all contigs.

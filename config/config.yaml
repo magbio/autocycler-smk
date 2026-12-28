@@ -22,7 +22,7 @@ read_qc:
   assumed_genome_size: 5000000  # Sets the depth cap for samples without a supplied genome size.
   filtlong:
     min_mean_q: 10
-    min_length: 500
+    min_length: 1000
     keep_percent: 95
     length_weight: 0  # 0 ranks reads by quality only. Higher values favour long reads and discard small-plasmid reads.
 
@@ -102,3 +102,7 @@ polishing:
 dcs_removal:
   tool: minimap2       # Removes the ONT control strand DCS (phage lambda) from the assembly. "off" keeps it.
   min_dcs_percent: 50  # Remove contigs that consist of DCS to at least this percentage.
+
+contig_filter:
+  min_length: 1000  # Remove shorter contigs from the final assembly. 0 keeps all contigs.
+  min_coverage: 10  # Remove contigs with a lower mean read coverage. 0 keeps all contigs.

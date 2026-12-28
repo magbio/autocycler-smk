@@ -10,7 +10,7 @@ include: "rules/00_read_quality.smk"
 include: "rules/10_assembly_common.smk"
 include: "rules/10_assembly_autocycler.smk"
 include: "rules/20_polishing_medaka.smk"
-include: "rules/25_dcs_removal.smk"
+include: "rules/25_contig_filter.smk"
 include: "rules/30_final_assembly.smk"
 
 

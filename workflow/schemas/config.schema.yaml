@@ -54,8 +54,8 @@ properties:
       downsampling:
         enum: [rasusa, "on", "off", true, false]
         type: [string, boolean]
-        default: rasusa
-        description: Read downsampling tool, or "off" to keep all reads.
+        default: "off"
+        description: Random read downsampling tool, or "off" to skip this step.
       trimming:
         enum: [porechop_abi, "on", "off", true, false]
         type: [string, boolean]
@@ -79,15 +79,10 @@ properties:
         type: number
         exclusiveMinimum: 0
         default: 300
-        description: Randomly downsample raw reads above this depth.
-      assumed_genome_size:
-        type: integer
-        minimum: 1
-        default: 5000000
-        description: Genome size in bp used for the depth cap when none is supplied.
+        description: Read depth that Rasusa keeps, when it is switched on.
       filtlong:
         type: object
-        description: Filtlong thresholds.
+        description: Filtlong settings.
         properties:
           min_mean_q:
             type: number
@@ -98,14 +93,22 @@ properties:
             minimum: 0
             default: 1000
             description: Minimum read length in bp.
-          keep_percent:
+          target_depth:
             type: number
-            default: 95
-            description: Percentage of bases to keep.
+            minimum: 0
+            default: 100
+            description: Keep the best reads up to this depth. 0 keeps all reads that pass the other limits.
           length_weight:
             type: number
-            default: 0
+            minimum: 0
+            default: 1
             description: Weight of read length in the ranking. 0 ranks reads by quality only.
+          keep_percent:
+            type: [number, "null"]
+            exclusiveMinimum: 0
+            exclusiveMaximum: 100
+            default: null
+            description: Optional percentage of bases to keep.
           threads:
             type: integer
             minimum: 1
@@ -158,6 +161,11 @@ properties:
             type: string
             default: ""
             description: Additional Raven arguments for the estimate.
+          sample_bases:
+            type: integer
+            minimum: 1
+            default: 250000000
+            description: Number of bases in the random read sample for the estimate.
       subsample:
         type: object
         description: Read subsets for the assemblers.
@@ -169,8 +177,9 @@ properties:
             description: Number of read subsets per assembler.
           min_read_depth:
             type: number
-            default: 25.0
-            description: Minimum depth of a subset.
+            exclusiveMinimum: 0
+            default: 75
+            description: Minimum depth of a subset. Lowered automatically for samples with a read depth below 100x.
           seed:
             type: integer
             default: 0
@@ -244,6 +253,36 @@ properties:
             type: integer
             default: 19
             description: K-mer length for read depth estimates.
+  quality_check:
+    type: object
+    description: Checks for fragmented or doubtful assemblies.
+    properties:
+      min_chromosome_percent:
+        type: number
+        minimum: 0
+        maximum: 100
+        default: 80
+        description: Minimum length of the longest contig, in percent of the genome size. 0 switches the check and the draft filter off.
+      draft_filter:
+        enum: ["on", "off", true, false]
+        type: [string, boolean]
+        default: "on"
+        description: Leave out draft assemblies whose longest contig is below min_chromosome_percent.
+      min_read_n50:
+        type: integer
+        minimum: 0
+        default: 8000
+        description: Warn below this read N50 in bp. 0 switches the check off.
+      medaka_indel_bp:
+        type: integer
+        minimum: 0
+        default: 50
+        description: Warn when Medaka inserts or deletes at least this many bp at once. 0 switches the check off.
+      medaka_clustered_changes:
+        type: integer
+        minimum: 0
+        default: 10
+        description: Warn when Medaka makes at least this many changes close together. 0 switches the check off.
   polishing:
     type: object
     description: Consensus polishing.

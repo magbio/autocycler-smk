@@ -5,8 +5,8 @@
 <path d="M1181.0,364.0 L2024.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M701.0,364.0 L1181.0,364.0" fill="none" stroke="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M128.0,364.0 L701.0,364.0" fill="none" stroke="#147D83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M240.0,296.0 L513.0,296.0 Q528.0,296.0 538.6,306.6 L588.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M172.0,364.0 L229.4,306.6 Q240.0,296.0 255.0,296.0 L513.0,296.0 Q528.0,296.0 538.6,306.6 L588.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M353.0,296.0 L556.0,296.0 Q571.0,296.0 581.6,306.6 L631.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M285.0,364.0 L342.4,306.6 Q353.0,296.0 368.0,296.0 L556.0,296.0 Q571.0,296.0 581.6,306.6 L631.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1647.0,296.0 L1941.0,296.0 Q1956.0,296.0 1966.6,306.6 L2016.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1579.0,364.0 L1636.4,306.6 Q1647.0,296.0 1662.0,296.0 L1941.0,296.0 Q1956.0,296.0 1966.6,306.6 L2016.0,356.0" fill="none" stroke="#A54761" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M905.0,160.0 L962.0,160.0 Q977.0,160.0 987.6,170.6 L1173.0,356.0" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
@@ -24,25 +24,22 @@
 <circle cx="172.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="172.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Pool FASTQs</text>
 <text x="172.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">If several</text>
-<circle cx="596.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="596.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Genome size</text>
-<text x="596.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Raven</text>
+<circle cx="285.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="285.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Genome size</text>
+<text x="285.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Autocycler · Raven</text>
 <circle cx="639.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="639.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Subsample</text>
-<text x="639.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">2 read subsets</text>
+<text x="639.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Subsample</text>
+<text x="639.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">2 read subsets</text>
 <circle cx="701.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<circle cx="246.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="246.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Downsample</text>
-<text x="246.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Rasusa · 300×</text>
-<circle cx="366.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="366.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Adapter trim</text>
-<text x="366.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Porechop_ABI</text>
-<circle cx="484.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="484.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Read filter</text>
-<text x="484.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Filtlong</text>
+<circle cx="405.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="405.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Read filter</text>
+<text x="405.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Filtlong · 100×</text>
+<circle cx="530.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
+<text x="530.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Adapter trim</text>
+<text x="530.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Porechop_ABI</text>
 <circle cx="1254.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
-<text x="1254.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Assembly pool</text>
-<text x="1254.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Usable drafts</text>
+<text x="1254.0" y="330.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Draft filter</text>
+<text x="1254.0" y="347.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Complete drafts</text>
 <circle cx="1319.0" cy="364.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="1319.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Compress</text>
 <text x="1319.0" y="417.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Unitig graph</text>
@@ -62,7 +59,7 @@
 <text x="2024.0" y="400.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Final FASTA</text>
 <circle cx="1669.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="1669.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Medaka</text>
-<text x="1669.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">On by default</text>
+<text x="1669.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">Polish · check</text>
 <circle cx="1789.0" cy="296.0" r="8" fill="#ffffff" stroke="#1f2328" stroke-width="3.2"/>
 <text x="1789.0" y="262.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Remove DCS</text>
 <text x="1789.0" y="279.0" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="middle">minimap2 · SeqKit</text>
@@ -111,5 +108,5 @@
 <line x1="1428.38" y1="685.8" x2="1474.38" y2="685.8" stroke="none" stroke-width="5" stroke-linecap="round"/>
 <circle cx="1526.38" cy="685.8" r="9" fill="#ffffff" stroke="#1f2328" stroke-width="3"/>
 <text x="1543.4" y="690.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">Step</text>
-<text x="64.0" y="719.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">All optional steps are on by default. The teal bypasses skip them, and each can also be switched off on its own.</text>
+<text x="64.0" y="719.8" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">The optional steps shown are on by default, and each can be switched off. Rasusa can randomly downsample the reads before Filtlong.</text>
 </svg>

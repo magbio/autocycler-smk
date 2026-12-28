@@ -19,7 +19,6 @@ autocycler_threads = min(100, int(autocycler_threads))
 autocycler_read_type = autocycler_settings.get("read_type", "ont_r10")
 autocycler_timeout = autocycler_settings.get("assembly_timeout", "4h")
 genome_size_settings = autocycler_settings.get("genome_size", {})
-default_genome_size = parse_genome_size(genome_size_settings.get("bp"))
 subsample_settings = autocycler_settings.get("subsample", {})
 assembler_settings = autocycler_settings.get("assemblers", {})
 compress_settings = autocycler_settings.get("compress", {})
@@ -38,6 +37,20 @@ if unknown_assemblers:
     )
 subsample_count = get_subsample_count(autocycler_settings)
 autocycler_subsets = tuple(f"{index:02d}" for index in range(1, subsample_count + 1))
+
+
+quality_check = config.get("quality_check", {})
+min_chromosome_percent = float(quality_check.get("min_chromosome_percent", 80))
+draft_filter = select_tool(quality_check.get("draft_filter", "on"), "on") == "on"
+
+
+def reads_for_genome_size(wildcards):
+    """Return a random read sample, or nothing when the genome size is known."""
+    if known_genome_size(wildcards.sample):
+        return []
+    return rules.sample_reads_for_genome_size.output.reads.format(
+        sample=wildcards.sample
+    )
 
 
 def configured_threads(settings):

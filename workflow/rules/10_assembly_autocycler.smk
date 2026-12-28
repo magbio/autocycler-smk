@@ -8,21 +8,22 @@ autocycler_sample_dir = (
     Path(results_per_sample_dir) / "{sample}" / "2_autocycler_assembly_ont"
 )
 autocycler_logs = autocycler_sample_dir / "logs"
-autocycler_size = str(autocycler_work / "genome_size.txt")
 autocycler_subset = str(autocycler_work / "subsampled_reads" / "sample_{subset}.fastq")
 autocycler_fasta = str(autocycler_work / "assemblies" / "{assembler}_{subset}.fasta")
 autocycler_status = str(autocycler_work / "assemblies" / "{assembler}_{subset}.tsv")
+autocycler_draft_table = str(autocycler_sample_dir / "draft_assemblies.tsv")
 autocycler_input_graph = str(autocycler_work / "input_assemblies.gfa")
 autocycler_cluster_dir = autocycler_work / "clusters" / "{cluster}"
 autocycler_trimmed = str(autocycler_cluster_dir / "2_trimmed.gfa")
 autocycler_resolved = str(autocycler_cluster_dir / "5_final.gfa")
 
 
+# Runs before the reads are filtered, because the read depth to keep depends on the genome size.
 rule autocycler_genome_size:
     input:
-        reads=get_autocycler_reads,
+        reads=reads_for_genome_size,
     output:
-        genome_size=ensure(autocycler_size, non_empty=True),
+        genome_size=ensure(genome_size_file, non_empty=True),
     log:
         str(autocycler_logs / "genome_size.log"),
     conda:
@@ -30,9 +31,7 @@ rule autocycler_genome_size:
     threads: autocycler_threads
     params:
         work=sample_work_dir,
-        known_bp=lambda wildcards: str(
-            samples[wildcards.sample].genome_size or default_genome_size or ""
-        ),
+        known_bp=lambda wildcards: str(known_genome_size(wildcards.sample) or ""),
         extra_args=helper_extra_args(genome_size_settings),
     shell:
         r"""
@@ -48,10 +47,13 @@ rule autocycler_genome_size:
         """
 
 
+# Autocycler rejects samples with a read depth below min_read_depth. The value is therefore
+# lowered to 75% of the read depth for samples with few reads, but not below 25x.
 rule autocycler_subsample:
     input:
         reads=get_autocycler_reads,
-        genome_size=autocycler_size,
+        genome_size=genome_size_file,
+        statistics=rules.calculate_read_statistics.output.table,
     output:
         subsets=expand(autocycler_subset, subset=autocycler_subsets, allow_missing=True),
         metrics=str(autocycler_work / "subsampled_reads" / "subsample.yaml"),
@@ -62,14 +64,21 @@ rule autocycler_subsample:
     params:
         work=sample_work_dir,
         subset_count=subsample_count,
-        min_read_depth=float(subsample_settings.get("min_read_depth", 25.0)),
+        min_read_depth=float(subsample_settings.get("min_read_depth", 75)),
         seed=int(subsample_settings.get("seed", 0)),
     shell:
-        """
+        r"""
         work=$(mktemp -d -- {params.work:q}/subsample.XXXXXX)
+        genome_size=$(cat {input.genome_size:q})
+        min_read_depth=$(awk -F '\t' -v size="$genome_size" -v limit={params.min_read_depth} \
+            'NR == 2 {{
+                depth = 0.75 * $5 / size
+                if (depth < 25) depth = 25
+                print (depth < limit ? depth : limit)
+            }}' {input.statistics:q})
         autocycler subsample --reads {input.reads:q} --out_dir "$work/reads" \
-            --genome_size "$(cat {input.genome_size:q})" --count {params.subset_count} \
-            --min_read_depth {params.min_read_depth} --seed {params.seed} >{log:q} 2>&1
+            --genome_size "$genome_size" --count {params.subset_count} \
+            --min_read_depth "$min_read_depth" --seed {params.seed} >{log:q} 2>&1
         for subset in {output.subsets:q}; do
             mv -- "$work/reads/$(basename -- "$subset")" "$subset"
         done
@@ -80,7 +89,7 @@ rule autocycler_subsample:
 rule autocycler_assembly_template:
     input:
         reads=autocycler_subset,
-        genome_size=autocycler_size,
+        genome_size=genome_size_file,
     output:
         fasta=autocycler_fasta,
         status=autocycler_status,
@@ -192,7 +201,7 @@ rule autocycler_collect_assembly_status:
         """
 
 
-rule autocycler_compress:
+rule calculate_draft_statistics:
     input:
         fastas=expand(
             autocycler_fasta,
@@ -200,6 +209,59 @@ rule autocycler_compress:
             subset=autocycler_subsets,
             allow_missing=True,
         ),
+    output:
+        table=str(autocycler_work / "assemblies" / "draft_statistics.tsv"),
+    log:
+        str(autocycler_logs / "draft_statistics.log"),
+    conda:
+        "../envs/read_qc.yaml"
+    shell:
+        "seqkit stats --tabular --basename {input.fastas:q} > {output.table:q} 2> {log:q}"
+
+
+# Autocycler needs complete drafts. A draft is complete when its longest contig reaches the
+# minimum share of the genome size. With fewer than two complete drafts, all drafts are used.
+# Plassembler drafts are always used, because they contain only plasmids.
+rule select_draft_assemblies:
+    input:
+        statistics=rules.calculate_draft_statistics.output.table,
+        genome_size=genome_size_file,
+    output:
+        table=autocycler_draft_table,
+    log:
+        str(autocycler_logs / "select_draft_assemblies.log"),
+    conda:
+        "../envs/autocycler.yaml"
+    params:
+        min_percent=min_chromosome_percent,
+        filter=int(draft_filter),
+    shell:
+        r"""
+        awk -F '\t' -v OFS='\t' -v size="$(cat {input.genome_size:q})" -v min={params.min_percent} \
+            -v filter={params.filter} '
+            NR > 1 {{
+                draft[NR] = $1; sub(/\.fasta$/, "", draft[NR])
+                contigs[NR] = $4; bases[NR] = $5; longest[NR] = $8
+                percent[NR] = 100 * $8 / size
+                plasmids[NR] = draft[NR] ~ /^plassembler_/
+                complete[NR] = !plasmids[NR] && $8 > 0 && percent[NR] >= min
+                total += complete[NR]
+            }}
+            END {{
+                print "draft", "contigs", "total_bp", "longest_contig_bp", "longest_contig_pct", "complete", "used"
+                for (i = 2; i <= NR; i++) {{
+                    used = contigs[i] > 0 && (complete[i] || plasmids[i] || !filter || total < 2)
+                    print draft[i], contigs[i], bases[i], longest[i], sprintf("%.1f", percent[i]), \
+                        (plasmids[i] ? "NA" : complete[i] ? "yes" : "no"), (used ? "yes" : "no")
+                }}
+            }}' {input.statistics:q} > {output.table:q} 2> {log:q}
+        """
+
+
+rule autocycler_compress:
+    input:
+        fastas=rules.calculate_draft_statistics.input.fastas,
+        drafts=rules.select_draft_assemblies.output.table,
         joblog=rules.autocycler_collect_assembly_status.output,
     output:
         graph=autocycler_input_graph,
@@ -218,9 +280,10 @@ rule autocycler_compress:
         {{
             work=$(mktemp -d -- {params.work:q}/compress.XXXXXX)
             mkdir -- "$work/assemblies"
+            awk -F '\t' '$NF == "yes" {{print $1 ".fasta"}}' {input.drafts:q} > "$work/selected.txt"
             count=0
             for fasta in {input.fastas:q}; do
-                if [[ -s "$fasta" ]]; then
+                if grep -Fxq -- "$(basename -- "$fasta")" "$work/selected.txt"; then
                     cp -- "$fasta" "$work/assemblies/"
                     count=$((count + 1))
                 fi

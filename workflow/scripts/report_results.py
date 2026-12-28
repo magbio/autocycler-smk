@@ -19,6 +19,10 @@ ASSEMBLER_PACKAGES = {
 }
 
 
+# Fewer complete draft assemblies than this give a warning.
+MIN_COMPLETE_DRAFTS = 3
+
+
 def write_tsv(path, fields, rows):
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, delimiter="\t", lineterminator="\n")
@@ -68,6 +72,98 @@ def count_contigs(path, emit):
         return None
 
 
+def read_table(path, emit):
+    try:
+        with path.open(newline="") as handle:
+            return list(csv.DictReader(handle, delimiter="\t"))
+    except OSError as error:
+        emit(f"Table unavailable in {path}: {error}")
+        return None
+
+
+def read_genome_size(path, emit):
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError) as error:
+        emit(f"Genome size unavailable in {path}: {error}")
+        return None
+
+
+def read_contigs(fasta):
+    """Return {contig: (length, circular)} for a FASTA with Autocycler headers."""
+    contigs = {}
+    with fasta.open() as handle:
+        for line in handle:
+            if line.startswith(">"):
+                name, *details = line[1:].split()
+                contigs[name] = [0, "circular=true" in details]
+            else:
+                contigs[name][0] += len(line.strip())
+    return contigs
+
+
+def draft_selection(path, emit):
+    """Count the complete draft assemblies, and those used for the consensus."""
+    drafts = read_table(path, emit)
+    if drafts is None:
+        return {}
+    return {"draft_assemblies_complete": sum(draft["complete"] == "yes" for draft in drafts),
+            "draft_assemblies_used": sum(draft["used"] == "yes" for draft in drafts)}
+
+
+def medaka_statistics(path, contigs, emit):
+    """Summarize Medaka's changes to the contigs of the final assembly."""
+    regions = read_table(path, emit)
+    if regions is None:
+        return {}
+    regions = [region for region in regions if region["contig"] in contigs]
+    return {
+        "medaka_changes": sum(int(region[kind]) for region in regions
+                              for kind in ("substitutions", "insertions", "deletions")),
+        "medaka_largest_indel_bp": max((int(region["largest_indel_bp"]) for region in regions), default=0),
+        "medaka_warning_regions": sum(region["warning"] == "yes" for region in regions),
+    }
+
+
+def check_quality(row, chromosome_pieces, quality_check):
+    """Return the status of a sample and the reasons for it."""
+    warnings = []
+    incomplete = False
+    min_percent = quality_check["min_chromosome_percent"]
+    if min_percent and row["longest_contig_pct"] is not None:
+        incomplete = row["longest_contig_pct"] < min_percent
+        if incomplete:
+            warnings.append(f"longest contig is only {row['longest_contig_pct']}% of the genome size")
+    complete_drafts = row.get("draft_assemblies_complete")
+    if min_percent and complete_drafts is not None and complete_drafts < MIN_COMPLETE_DRAFTS:
+        warnings.append(f"low support, complete drafts: {complete_drafts}")
+    if chromosome_pieces and chromosome_pieces > 1:
+        warnings.append(f"longest sequence not fully resolved ({chromosome_pieces} pieces)")
+    if not incomplete and row["chromosome_circular"] == "no":
+        warnings.append("longest contig is not circular")
+    if row["read_n50_bp"] is not None and row["read_n50_bp"] < quality_check["min_read_n50"]:
+        warnings.append(f"short reads (N50 {row['read_n50_bp']} bp)")
+    if row.get("medaka_warning_regions"):
+        warnings.append(f"large or clustered Medaka changes in {row['medaka_warning_regions']} region(s), "
+                        "see medaka_changes.tsv")
+    return "INCOMPLETE" if incomplete else "WARNING" if warnings else "OK", warnings
+
+
+def report_quality(path, rows, emit):
+    """Write the short quality table and list the samples that need attention."""
+    write_tsv(path, (
+        "sample", "status", "warnings", "genome_size_bp", "assembly_bp", "contigs", "longest_contig_pct",
+        "chromosome_circular", "circular_contigs", "mean_coverage_x", "read_n50_bp", "drafts_used", "medaka_warning",
+    ), rows)
+    counts = {status: sum(row["status"] == status for row in rows)
+              for status in ("OK", "WARNING", "INCOMPLETE", "FAILED")}
+    emit("\nAssembly quality: " + ", ".join(f"{count} {status}" for status, count in counts.items() if count))
+    for row in rows:
+        if row["status"] in ("WARNING", "INCOMPLETE"):
+            emit(f"  {row['status']} {row['sample']}: {row['warnings']}")
+    emit(f"Quality summary: {path}")
+
+
 def read_mean_coverage(path, emit):
     try:
         with path.open(newline="") as handle:
@@ -77,10 +173,12 @@ def read_mean_coverage(path, emit):
         return None
 
 
-def summarize_assemblies(outdir, assemblies, threads, emit, log, polishing="off", dcs_removal="off",
-                         min_contig_length=0):
-    """Summarize final FASTAs and the corresponding Autocycler metrics."""
+def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, emit, log):
+    """Summarize the final FASTAs with the metrics of the preceding steps, and check their quality."""
     results_dir = outdir / "3_results_all_samples"
+    polishing = config["polishing"]["tool"]
+    dcs_removal = config["dcs_removal"]["tool"]
+    min_contig_length = config["contig_filter"]["min_length"]
     stats = {}
     if assemblies:
         command = ["seqkit", "stats", "--all", "--tabular", "--threads", str(threads),
@@ -94,6 +192,7 @@ def summarize_assemblies(outdir, assemblies, threads, emit, log, polishing="off"
                  for row in csv.DictReader(result.stdout.splitlines(), delimiter="\t")}
 
     assembly_rows = []
+    quality_rows = []
     for sample, fasta in assemblies.items():
         stat = stats[fasta.resolve()]
         results_per_sample = outdir / "2_results_per_sample" / sample
@@ -124,19 +223,47 @@ def summarize_assemblies(outdir, assemblies, threads, emit, log, polishing="off"
             "low_coverage_contigs_removed": count_contigs(contig_filter / "low_coverage_contigs.fasta", emit),
             "assembly": fasta,
             **draft_statistics(sample_dir / "joblog.tsv", emit),
+            **draft_selection(sample_dir / "draft_assemblies.tsv", emit),
         }
+        contigs = read_contigs(fasta)
+        genome_size = read_genome_size(temp_dir / sample / "genome_size.txt", emit)
+        longest, chromosome_circular = max(contigs.values(), key=lambda contig: contig[0])
+        reads = read_table(results_per_sample / "1_quality_ont_reads" / "read_statistics.tsv", emit)
+        row.update(
+            genome_size_bp=genome_size,
+            longest_contig_pct=round(100 * longest / genome_size, 1) if genome_size else None,
+            chromosome_circular="yes" if chromosome_circular else "no",
+            circular_contigs=f"{sum(circular for _, circular in contigs.values())} of {len(contigs)}",
+            read_n50_bp=int(reads[0]["N50"]) if reads else None,
+        )
+        if polishing != "off":
+            row.update(medaka_statistics(results_per_sample / "3_medaka_polishing" / "medaka_changes.tsv",
+                                         contigs, emit))
+        chromosome_pieces = None
         clusters = consensus.get("consensus_assembly_clusters")
         if isinstance(clusters, list) and all(isinstance(cluster, dict) for cluster in clusters):
             circular = sum(cluster.get("topology") == "circular" for cluster in clusters)
             linear = sum(cluster.get("topology") == "linear" for cluster in clusters)
             row.update(clusters=len(clusters), circular_clusters=circular, linear_clusters=linear,
                        other_clusters=len(clusters) - circular - linear)
+            if clusters:
+                chromosome_pieces = max(clusters, key=lambda cluster: cluster.get("length") or 0).get("unitigs")
             depth_and_length = [(cluster.get("read_depth"), cluster.get("length")) for cluster in clusters]
             if depth_and_length and all(isinstance(depth, (int, float)) and isinstance(length, (int, float))
                                         and length > 0 for depth, length in depth_and_length):
                 row["mean_read_depth_x"] = round(sum(depth * length for depth, length in depth_and_length)
                                                  / sum(length for _, length in depth_and_length), 3)
         assembly_rows.append(row)
+        status, warnings = check_quality(row, chromosome_pieces, config["quality_check"])
+        medaka_regions = row.get("medaka_warning_regions")
+        quality_rows.append({
+            **row, "status": status, "warnings": "; ".join(warnings) or "none",
+            "drafts_used": (f"{row['draft_assemblies_used']} of {row['draft_assemblies_attempted']}"
+                            if {"draft_assemblies_used", "draft_assemblies_attempted"} <= set(row) else None),
+            "medaka_warning": None if medaka_regions is None else "yes" if medaka_regions else "no",
+        })
+    quality_rows += [{"sample": sample, "status": "FAILED", "warnings": "no final assembly, see the run log"}
+                     for sample in failed]
 
     summary = results_dir / "assembly_summary.tsv"
     write_tsv(summary, (
@@ -145,8 +272,11 @@ def summarize_assemblies(outdir, assemblies, threads, emit, log, polishing="off"
         "mean_read_depth_x", "mean_coverage_x", "qc_pass_clusters", "qc_fail_clusters", "overall_clustering_score",
         "draft_assemblies_attempted", "draft_assemblies_successful", "draft_assemblies_failed",
         "failed_assembly_attempts", "dcs_contigs_removed", "short_contigs_removed",
-        "low_coverage_contigs_removed", "assembly",
+        "low_coverage_contigs_removed", "genome_size_bp", "longest_contig_pct", "chromosome_circular",
+        "circular_contigs", "read_n50_bp", "draft_assemblies_complete", "draft_assemblies_used",
+        "medaka_changes", "medaka_largest_indel_bp", "medaka_warning_regions", "assembly",
     ), assembly_rows)
+    report_quality(results_dir / "quality_summary.tsv", quality_rows, emit)
     emit(f"Assembly summary: {summary}")
 
 
@@ -155,13 +285,13 @@ def list_main_software(config, estimate_genome_size):
     read_qc = config["read_qc"]
     assemblers = config["autocycler"]["selected_assemblers"]
     software = [("default", "snakemake-minimal")]
-    if read_qc["downsampling"] != "off":
+    if read_qc["downsampling"] != "off" or estimate_genome_size:
         software.append(("default", "rasusa"))
+    if read_qc["filtering"] != "off":
+        software.append(("default", "filtlong"))
     if read_qc["trimming"] != "off":
         software.append(("porechop", "porechop_abi"))
     software.append(("default", "seqkit"))
-    if read_qc["filtering"] != "off":
-        software.append(("default", "filtlong"))
     software.append(("default", "autocycler"))
     if estimate_genome_size:
         software.append(("default", "raven-assembler"))

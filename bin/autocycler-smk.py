@@ -186,23 +186,28 @@ def main():
                                help="Retained working files (default: <outdir>/temp)")
 
     qc_group = parser.add_argument_group("Read preparation",
-                                        "Set Filtlong quality settings in config/config.yaml under read_qc.filtlong.")
+                                        "The steps run in this order. Set further Filtlong options in\n"
+                                        "config/config.yaml under read_qc.filtlong.")
     qc_group.add_argument("--downsampling", choices=("on", "off"),
                           type=lambda value: "on" if value == "rasusa" else value,
-                          help="Randomly downsample deeply sequenced samples with Rasusa (default: on)")
+                          help="Randomly downsample deeply sequenced samples with Rasusa (default: off)")
     qc_group.add_argument("--max-depth", type=float, metavar="X",
-                          help="Read depth to keep when downsampling (default: 300)")
+                          help="Read depth that Rasusa keeps (default: 300). Also switches Rasusa on.")
+    qc_group.add_argument("--filtering", choices=("on", "off"),
+                          type=lambda value: "on" if value == "filtlong" else value,
+                          help="Filter reads with Filtlong, which favours long reads (default: on)")
+    qc_group.add_argument("--target-depth", type=float, metavar="X",
+                          help="Read depth that Filtlong keeps (default: 100)\n"
+                               "Use 0 to keep all reads that pass the length and quality limits.")
     qc_group.add_argument("--trimming", choices=("on", "off"),
                           type=lambda value: "on" if value == "porechop_abi" else value,
                           help="Trim adapters with Porechop_ABI (default: on)")
-    qc_group.add_argument("--filtering", choices=("on", "off"),
-                          type=lambda value: "on" if value == "filtlong" else value,
-                          help="Filter reads with Filtlong (default: on)")
     qc_group.add_argument("--trim-threads", type=int, help=argparse.SUPPRESS)
     qc_group.add_argument("--trim-args", help=argparse.SUPPRESS)
     qc_group.add_argument("--filter-min-mean-q", type=float, help=argparse.SUPPRESS)
     qc_group.add_argument("--filter-min-length", type=int, help=argparse.SUPPRESS)
     qc_group.add_argument("--filter-keep-percent", type=float, help=argparse.SUPPRESS)
+    qc_group.add_argument("--filter-length-weight", type=float, help=argparse.SUPPRESS)
     qc_group.add_argument("--filter-threads", type=int, help=argparse.SUPPRESS)
 
     assembly_group = parser.add_argument_group("Assembly and subsampling")
@@ -234,6 +239,12 @@ def main():
     filter_group.add_argument("--min-contig-coverage", type=float, metavar="X",
                               help="Remove contigs with a lower mean read coverage (default: 10)\n"
                                    "Use 0 to keep all contigs.")
+
+    quality_group = parser.add_argument_group("Quality check")
+    quality_group.add_argument("--min-chromosome-percent", type=float, metavar="PCT",
+                               help="Minimum length of the longest contig, in %% of the genome size (default: 80)\n"
+                                    "Shorter drafts are left out, and shorter final assemblies are marked\n"
+                                    "INCOMPLETE. Use 0 to switch this off.")
 
     execution_group = parser.add_argument_group("Execution settings")
     execution_group.add_argument("-c", "--cores", type=int, metavar="N", help="Total CPU cores (default: 16)")
@@ -275,21 +286,30 @@ def main():
                             ("trim_threads", "porechop_threads"), ("trim_args", "porechop_args")):
             if getattr(args, option) is not None:
                 read_qc[key] = getattr(args, option)
-        read_qc["downsampling"] = select_tool(read_qc.get("downsampling", "rasusa"), "rasusa")
+        if args.max_depth is not None and args.downsampling is None:
+            read_qc["downsampling"] = "on"
+        read_qc["downsampling"] = select_tool(read_qc.get("downsampling", "off"), "rasusa")
         read_qc["trimming"] = select_tool(read_qc.get("trimming", "porechop_abi"), "porechop_abi")
         read_qc["filtering"] = select_tool(read_qc.get("filtering", "filtlong"), "filtlong")
-        read_qc["filtlong"].pop("target_bases", None)
-        for key in ("min_mean_q", "min_length", "keep_percent", "threads"):
+        filtlong = read_qc["filtlong"]
+        filtlong.pop("target_bases", None)
+        for key in ("min_mean_q", "min_length", "keep_percent", "length_weight", "threads"):
             value = getattr(args, f"filter_{key}")
             if value is not None:
-                read_qc["filtlong"][key] = value
-        if read_qc["filtering"] == "filtlong" and not 0 < float(read_qc["filtlong"]["keep_percent"]) < 100:
+                filtlong[key] = value
+        if args.target_depth is not None:
+            filtlong["target_depth"] = args.target_depth
+        target_depth = filtlong.setdefault("target_depth", 100)
+        if type(target_depth) not in (int, float) or not 0 <= target_depth < math.inf:
+            raise ValueError("The read depth to keep (--target-depth or read_qc.filtlong.target_depth) must be "
+                             "a number. Use 0 to keep all reads that pass the length and quality limits")
+        if filtlong.get("keep_percent") is not None and not 0 < float(filtlong["keep_percent"]) < 100:
             raise ValueError("Filtlong keep_percent must be greater than 0 and less than 100")
         max_depth = read_qc.setdefault("max_depth", 300)
         if type(max_depth) not in (int, float) or not 0 < max_depth < math.inf:
             raise ValueError("The read depth to keep (--max-depth or read_qc.max_depth) must be a positive number. "
                              "To keep all reads, use --downsampling off or read_qc.downsampling: off")
-        read_qc["assumed_genome_size"] = parse_genome_size(read_qc.get("assumed_genome_size")) or 5000000
+        read_qc.pop("assumed_genome_size", None)
         polishing = config["polishing"]
         if args.medaka_polishing is not None:
             polishing["tool"] = args.medaka_polishing
@@ -315,6 +335,14 @@ def main():
         if type(min_contig_coverage) not in (int, float) or not 0 <= min_contig_coverage < math.inf:
             raise ValueError("The minimum contig coverage (--min-contig-coverage or contig_filter.min_coverage) "
                              "must be a number. Use 0 to keep all contigs")
+        quality_check = config["quality_check"]
+        if args.min_chromosome_percent is not None:
+            quality_check["min_chromosome_percent"] = args.min_chromosome_percent
+        min_chromosome_percent = quality_check["min_chromosome_percent"]
+        if type(min_chromosome_percent) not in (int, float) or not 0 <= min_chromosome_percent <= 100:
+            raise ValueError("The minimum length of the longest contig (--min-chromosome-percent or "
+                             "quality_check.min_chromosome_percent) must be between 0 and 100")
+        quality_check["draft_filter"] = select_tool(quality_check["draft_filter"], "on")
         if any(type(threads) is not int or threads < 1 for threads in (
             read_qc.get("porechop_threads", 16), read_qc["filtlong"].get("threads", 4),
             polishing["medaka"].get("threads", 4),
@@ -393,10 +421,12 @@ def main():
         emit(f"Assemblers: {', '.join(selected_assemblers)}", log)
         emit(f"Read subsets per assembler: {subset_count}", log)
         emit("Read downsampling: " + ("off" if read_qc["downsampling"] == "off" else
-             f"rasusa, above {max_depth:g}x (assuming {read_qc['assumed_genome_size']} bp "
-             "where no genome size is supplied)"), log)
+                                      f"rasusa, above {max_depth:g}x"), log)
+        emit("Read filtering: " + ("off" if read_qc["filtering"] == "off" else "filtlong, " + (
+            f"best reads up to {target_depth:g}x" if target_depth else "no depth limit")), log)
         emit(f"Adapter trimming: {read_qc['trimming']}", log)
-        emit(f"Read filtering: {read_qc['filtering']}", log)
+        emit("Minimum length of the longest contig: " + (
+            f"{min_chromosome_percent:g}% of the genome size" if min_chromosome_percent else "off"), log)
         emit(f"Consensus polishing: {polishing['tool']}", log)
         emit(f"DCS control strand removal: {dcs_removal['tool']}", log)
         emit("Contig length filter: " + (f"{min_contig_length} bp" if min_contig_length else "off"), log)
@@ -419,10 +449,10 @@ def main():
             if not all_successful:
                 returncode = returncode or 1
             try:
-                summarize_assemblies(outdir, {sample: target for sample, target in targets.items()
-                                             if sample in successful}, args.cores, lambda message: emit(message, log),
-                                     log, polishing=polishing['tool'], dcs_removal=dcs_removal['tool'],
-                                     min_contig_length=min_contig_length)
+                summarize_assemblies(outdir, temp_dir, {sample: target for sample, target in targets.items()
+                                                       if sample in successful},
+                                     [sample for sample in samples if sample not in successful],
+                                     args.cores, config, lambda message: emit(message, log), log)
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 if isinstance(error, subprocess.CalledProcessError):
                     emit(f"Could not summarize assemblies: seqkit stats failed with exit code {error.returncode}", log)

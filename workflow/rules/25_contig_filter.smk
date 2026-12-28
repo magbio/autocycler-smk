@@ -8,7 +8,7 @@ min_contig_length = int(contig_filter.get("min_length", 1000))
 contig_filter_results = results_per_sample_dir / "{sample}" / "4_contig_filter"
 contig_filter_logs = contig_filter_results / "logs"
 polished_fasta = (
-    rules.medaka_polish.output.fasta
+    rules.restore_contig_headers.output.fasta
     if polishing_tool == "medaka"
     else rules.autocycler_combine.output.fasta
 )
@@ -98,7 +98,7 @@ long_contigs_fasta = (
 )
 
 
-# Uses the preprocessed reads from which Autocycler draws the subsets for the assemblers.
+# Uses the prepared reads from which Autocycler draws the subsets for the assemblers.
 rule map_reads_to_contigs:
     input:
         fasta=long_contigs_fasta,

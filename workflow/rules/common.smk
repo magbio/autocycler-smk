@@ -84,23 +84,11 @@ def get_raw_reads(wildcards):
     return rules.pool_reads.output.reads.format(sample=wildcards.sample)
 
 
-def get_downsampled_reads(wildcards):
-    if downsampling_tool == "off":
-        return get_raw_reads(wildcards)
-    return rules.run_rasusa.output.reads.format(sample=wildcards.sample)
+genome_size_file = str(temp_dir / "{sample}" / "genome_size.txt")
 
 
-def get_autocycler_reads(wildcards):
-    return rules.run_filtlong.output.filtered.format(sample=wildcards.sample)
-
-
-def read_cap_bp(wildcards):
-    """Number of bases to keep when downsampling."""
-    genome_size = (
-        samples[wildcards.sample].genome_size
-        or parse_genome_size(
-            config.get("autocycler", {}).get("genome_size", {}).get("bp")
-        )
-        or parse_genome_size(read_qc.get("assumed_genome_size", 5000000))
+def known_genome_size(sample):
+    """Return the genome size from the sample sheet or the settings, or None to estimate it."""
+    return samples[sample].genome_size or parse_genome_size(
+        config.get("autocycler", {}).get("genome_size", {}).get("bp")
     )
-    return round(max_read_depth * genome_size)

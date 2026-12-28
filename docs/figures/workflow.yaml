@@ -31,38 +31,33 @@ lines:
         x: 172
         label: below
       - name: Genome size
-        tool: Raven
+        tool: Autocycler · Raven
         rule: autocycler_genome_size
-        x: 596
+        x: 285
         label: below
       - name: Subsample
         tool: 2 read subsets
         rule: autocycler_subsample
         x: 639
-        label: above
+        label: below
       - name: ''
         x: 701
   preprocessing:
     name: Optional step
     color: '#A54761'
     row: -1
-    from: {line: assembly, station: Pool FASTQs}
-    to: {line: assembly, station: Genome size}
+    from: {line: assembly, station: Genome size}
+    to: {line: assembly, station: Subsample}
     stations:
-      - name: Downsample
-        tool: Rasusa · 300×
-        rule: run_rasusa
-        x: 246
+      - name: Read filter
+        tool: Filtlong · 100×
+        rule: run_filtlong
+        x: 405
         label: above
       - name: Adapter trim
         tool: Porechop_ABI
         rule: run_porechop
-        x: 366
-        label: above
-      - name: Read filter
-        tool: Filtlong
-        rule: run_filtlong
-        x: 484
+        x: 530
         label: above
   consensus:
     name: Read QC and consensus
@@ -71,9 +66,9 @@ lines:
     from: {line: merge_anchor, station: ''}
     to: none
     stations:
-      - name: Assembly pool
-        tool: Usable drafts
-        rule: autocycler_collect_assembly_status
+      - name: Draft filter
+        tool: Complete drafts
+        rule: select_draft_assemblies
         x: 1254
         label: above
       - name: Compress
@@ -113,7 +108,7 @@ lines:
     to: {line: consensus, station: Final FASTA}
     stations:
       - name: Medaka
-        tool: On by default
+        tool: Polish · check
         rule: medaka_polish
         x: 1669
         label: above
@@ -200,4 +195,4 @@ lines:
     stations:
       - name: ''
         x: 1181
-footnote: All optional steps are on by default. The teal bypasses skip them, and each can also be switched off on its own.
+footnote: The optional steps shown are on by default, and each can be switched off. Rasusa can randomly downsample the reads before Filtlong.

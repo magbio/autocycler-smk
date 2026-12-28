@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0 (2026-12-28)
+
+This version improves the assembly of samples with short reads, and shows which assemblies are complete.
+
+### Added
+
+- Fragmented draft assemblies are left out before the consensus. The longest contig of a draft must reach 80% of the genome size. The new table `draft_assemblies.tsv` shows which drafts were used. Use `quality_check.draft_filter: "off"` to use all drafts.
+- The short table `quality_summary.tsv` marks each sample as `OK`, `WARNING`, `INCOMPLETE` or `FAILED` and gives the reasons. It includes the length of the longest contig in % of the genome size, the circularity of the chromosome, the read N50 and the drafts used. Samples that need attention are also listed in the terminal.
+- A sample is marked `INCOMPLETE` when the longest contig of the final assembly is below 80% of the genome size. Change the limit for drafts and final assemblies with `--min-chromosome-percent`.
+- The changes made by Medaka are listed in `medaka_changes.tsv`. Insertions and deletions of 50 bp or more, and 10 or more changes close together, give a warning. The polished assembly is still used.
+- New columns in `assembly_summary.tsv`: `genome_size_bp`, `longest_contig_pct`, `chromosome_circular`, `circular_contigs`, `read_n50_bp`, `draft_assemblies_complete`, `draft_assemblies_used`, `medaka_changes`, `medaka_largest_indel_bp` and `medaka_warning_regions`.
+- Options `--target-depth` and `--min-chromosome-percent`.
+
+### Changed
+
+- Filtlong keeps the best reads up to 100× depth and favours long reads, which are needed to assemble across repeats such as rRNA operons. **This can remove the reads of small plasmids.** The README lists the settings for samples in which small plasmids matter.
+- Filtlong runs before Porechop_ABI, so that only the selected reads have to be trimmed.
+- Rasusa is off by default. Switch it on with `--downsampling on` or `--max-depth`.
+- The genome size is estimated before the reads are filtered, from a random sample of the raw reads. The assumed genome size of 5 Mb (`read_qc.assumed_genome_size`) is no longer needed.
+- The minimum depth of the read subsets is 75× (previously 25×), so that each subset keeps most of the long reads. The value is lowered automatically for samples with less than 100×.
+- The SeqKit step that makes read names unique is part of the Porechop_ABI rule. It is skipped when trimming is off.
+- The final FASTA keeps the depth and circularity from Autocycler in its headers after polishing with Medaka.
+
+Continuing an existing results folder with this version repeats the read preparation and all later steps. Use a new output folder to keep the earlier results.
+
 ## 0.3.0 (2026-12-28)
 
 ### Added

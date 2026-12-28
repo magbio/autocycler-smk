@@ -14,17 +14,18 @@ execution:
   dry_run: false
 
 read_qc:
-  downsampling: rasusa    # rasusa or "off".
+  # The tools run in this order. Each one can be switched off.
+  downsampling: "off"     # rasusa or "off".
+  filtering: filtlong     # filtlong or "off".
   trimming: porechop_abi  # porechop_abi or "off".
-  filtering: filtlong    # filtlong or "off".
   porechop_args: ""
-  max_depth: 300                # Rasusa randomly downsamples raw reads above this depth.
-  assumed_genome_size: 5000000  # Sets the depth cap for samples without a supplied genome size.
+  max_depth: 300  # Read depth that Rasusa keeps, when it is switched on.
   filtlong:
     min_mean_q: 10
     min_length: 1000
-    keep_percent: 95
-    length_weight: 0  # 0 ranks reads by quality only. Higher values favour long reads and discard small-plasmid reads.
+    target_depth: 100   # Keep the best reads up to this depth. 0 keeps all reads that pass the other limits.
+    length_weight: 1    # Favours long reads. If small plasmids matter, set this and target_depth to 0.
+    keep_percent: null  # Optional percentage of bases to keep.
 
 autocycler:
   # Choose any combination of the supported assemblers.
@@ -36,12 +37,13 @@ autocycler:
   min_depth_abs: null # Optional absolute read depth filter.
 
   genome_size:
-    bp: null       # Estimate with Raven when no genome size is supplied.
-    args: ""       # Additional Raven arguments for genome size estimation.
+    bp: null                 # Autocycler estimates it with Raven when no genome size is supplied.
+    args: ""                 # Additional Raven arguments for genome size estimation.
+    sample_bases: 250000000  # Bases in the random read sample for the estimate.
 
   subsample:
     count: 2
-    min_read_depth: 25.0
+    min_read_depth: 75  # Lowered automatically for samples with a read depth below 100x.
     seed: 0
 
   # Extra assembler arguments are passed through autocycler helper --args.
@@ -92,6 +94,14 @@ autocycler:
 
   combine:
     depth_kmer: 19
+
+# Checks for fragmented or doubtful assemblies. They add warnings to quality_summary.tsv.
+quality_check:
+  min_chromosome_percent: 80    # Minimum length of the longest contig, in % of the genome size. 0 is off.
+  draft_filter: "on"            # Leave out draft assemblies below min_chromosome_percent.
+  min_read_n50: 8000            # Warn below this read N50. 0 is off.
+  medaka_indel_bp: 50           # Warn when Medaka inserts or deletes at least this many bp at once. 0 is off.
+  medaka_clustered_changes: 10  # Warn when Medaka makes at least this many changes close together. 0 is off.
 
 polishing:
   tool: medaka  # medaka exports the polished FASTA. "off" exports the Autocycler consensus.

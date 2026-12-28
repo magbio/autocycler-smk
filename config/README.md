@@ -62,17 +62,17 @@ Without the database, the Plassembler assemblies fail and the workflow continues
 | `execution.keep_going` | true | Continue independent samples after a failure |
 | `execution.latency_wait` | 60 | Seconds to wait for output files to become visible |
 | `execution.dry_run` | false | Preview the scheduled jobs |
-| `read_qc.downsampling` | rasusa | Read downsampling tool, or `off` to keep all reads |
-| `read_qc.trimming` | porechop_abi | Adapter trimming tool or `off` |
+| `read_qc.downsampling` | off | `rasusa` to pick reads at random as the first step, or `off` |
 | `read_qc.filtering` | filtlong | Read filtering tool or `off` |
+| `read_qc.trimming` | porechop_abi | Adapter trimming tool or `off` |
 | `read_qc.porechop_args` | `""` | Additional Porechop_ABI arguments |
 | `read_qc.porechop_threads` | 16 | Porechop_ABI threads |
-| `read_qc.max_depth` | 300 | Randomly downsample raw reads above this depth |
-| `read_qc.assumed_genome_size` | 5000000 | Genome size in bases used for the depth cap when none is supplied |
+| `read_qc.max_depth` | 300 | Read depth that Rasusa keeps, when it is switched on |
 | `read_qc.filtlong.min_mean_q` | 10 | Filtlong threshold on its 0–100 quality scale |
 | `read_qc.filtlong.min_length` | 1000 | Minimum read length in bp |
-| `read_qc.filtlong.keep_percent` | 95 | Percentage of bases to retain by read ranking |
-| `read_qc.filtlong.length_weight` | 0 | Weight of read length in the Filtlong ranking. Filtlong's own default is 1 |
+| `read_qc.filtlong.target_depth` | 100 | Keep the best reads up to this depth. 0 keeps all reads that pass the other limits |
+| `read_qc.filtlong.length_weight` | 1 | Weight of read length in the Filtlong ranking. 0 ranks reads by quality only |
+| `read_qc.filtlong.keep_percent` | null | Optional percentage of bases to retain by read ranking |
 | `read_qc.filtlong.threads` | 4 | Filtering and compression threads |
 | `autocycler.selected_assemblers` | All six | Assemblers to run on each read subset |
 | `autocycler.threads_per_assembly` | null | Threads for each assembler and the other multithreaded Autocycler steps. `null` uses a quarter of the cores, and at least 4 |
@@ -82,6 +82,8 @@ Without the database, the Plassembler assemblies fail and the workflow continues
 | `autocycler.min_depth_abs` | null | Optional absolute contig depth filter |
 
 The `execution` settings apply to the `autocycler-smk` command, where `--cores` overrides `execution.cores`. With plain Snakemake, use its own options for these and set `execution.cores` to the same number as `--cores`, because the default threads per assembler are calculated from it. Snakemake scales each rule's thread request to fit that budget. By default each assembler receives a quarter of the cores, and at least 4, so four assemblies run at once. To run more assemblies side by side, set a lower `autocycler.threads_per_assembly`. For example, 8 threads lets all twelve default assemblies of a sample run together on 100 cores. The default uses six assemblers and two subsets. Each additional subset schedules one assembly attempt for every selected assembler.
+
+The default read selection favours long reads and can remove the reads of small plasmids. The [README](../README.md#small-plasmids) lists the settings for samples in which small plasmids matter.
 
 ### Individual assemblers
 
@@ -119,8 +121,9 @@ The configuration also exposes options in the locked Autocycler version for subs
 |---|---:|---|
 | `genome_size.bp` | null | Known size in bases for samples without a CSV value, estimated with Raven when null |
 | `genome_size.args` | `""` | Additional Raven arguments used during genome size estimation |
+| `genome_size.sample_bases` | 250000000 | Number of bases in the random read sample for the estimate |
 | `subsample.count` | 2 | Number of read subsets, at least two |
-| `subsample.min_read_depth` | 25.0 | Minimum subset read depth |
+| `subsample.min_read_depth` | 75 | Minimum subset read depth. Lowered automatically to 75% of the read depth for samples below 100×, but not below 25× |
 | `subsample.seed` | 0 | Seed for reproducible read downsampling and subsampling |
 | `compress.kmer` | 51 | Graph k-mer length |
 | `compress.max_contigs` | 25 | Maximum mean contig count per input assembly |
@@ -132,6 +135,18 @@ The configuration also exposes options in the locked Autocycler version for subs
 | `trim.max_unitigs` | 5000 | Maximum unitigs used in overlap alignment |
 | `trim.mad` | 5.0 | Permitted cluster length variability in median absolute deviations |
 | `combine.depth_kmer` | 19 | K-mer length for estimating read depth |
+
+### Quality check
+
+| Configuration key | Default | Description |
+|---|---:|---|
+| `quality_check.min_chromosome_percent` | 80 | Minimum length of the longest contig, in % of the genome size. Shorter drafts are left out, and shorter final assemblies are marked `INCOMPLETE`. 0 switches both off |
+| `quality_check.draft_filter` | on | Leave out fragmented drafts before the consensus, or `"off"` to use all drafts |
+| `quality_check.min_read_n50` | 8000 | Warn when the N50 of the prepared reads is below this length in bp. 0 switches the warning off |
+| `quality_check.medaka_indel_bp` | 50 | Warn when Medaka inserts, deletes or replaces at least this many bp at once. 0 switches the warning off |
+| `quality_check.medaka_clustered_changes` | 10 | Warn when Medaka makes at least this many changes with at most 100 unchanged bases between them. 0 switches the warning off |
+
+For species with two large chromosomes, lower `min_chromosome_percent` to a value below the share of the larger chromosome.
 
 ### Polishing
 
@@ -158,7 +173,7 @@ The configuration also exposes options in the locked Autocycler version for subs
 
 ## Example
 
-This file sets the Filtlong keep fraction to 90%, a budget of 32 cores and a longer time limit for the assemblers. Settings that you leave out keep their default values.
+This file sets the read depth that Filtlong keeps to 150×, a budget of 32 cores and a longer time limit for the assemblers. Settings that you leave out keep their default values.
 
 ```yaml
 working_dir: results
@@ -173,11 +188,11 @@ execution:
   dry_run: false
 
 read_qc:
-  downsampling: rasusa
-  trimming: porechop_abi
+  downsampling: "off"
   filtering: filtlong
+  trimming: porechop_abi
   filtlong:
-    keep_percent: 90
+    target_depth: 150
 autocycler:
   selected_assemblers: [flye, raven, myloasm, miniasm, metamdbg, plassembler]
   assembly_timeout: 6h

@@ -1,6 +1,11 @@
 rule final_autocycler_assembly:
     input:
         fasta=rules.filter_low_coverage_contigs.output.fasta,
+        medaka_changes=(
+            rules.check_medaka_changes.output.table
+            if polishing_tool == "medaka"
+            else []
+        ),
     output:
         ensure(str(assembly_dir_all / "{sample}.fasta"), non_empty=True),
     log:

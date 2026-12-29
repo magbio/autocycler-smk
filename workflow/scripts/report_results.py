@@ -103,12 +103,31 @@ def read_contigs(fasta):
 
 
 def draft_selection(path, emit):
-    """Count the complete draft assemblies, and those used for the consensus."""
+    """Count the complete draft assemblies and those used for the consensus, and list the assemblers."""
     drafts = read_table(path, emit)
     if drafts is None:
         return {}
+    # The value is NA for Plassembler drafts, which contain only plasmids.
+    used = [draft["draft"] for draft in drafts if draft["used"] == "yes" and draft["complete"] != "NA"]
     return {"draft_assemblies_complete": sum(draft["complete"] == "yes" for draft in drafts),
-            "draft_assemblies_used": sum(draft["used"] == "yes" for draft in drafts)}
+            "draft_assemblies_used": sum(draft["used"] == "yes" for draft in drafts),
+            "assemblers_used": {draft.rsplit("_", 1)[0] for draft in used}}
+
+
+def list_complete_drafts(outdir, temp_dir, sample):
+    """Return a hint to the complete draft assemblies of a sample without a complete consensus."""
+    table = outdir / "2_results_per_sample" / sample / "2_autocycler_assembly_ont" / "draft_assemblies.tsv"
+    if not table.is_file():
+        return []
+    with table.open(newline="") as handle:
+        drafts = [draft["draft"] for draft in csv.DictReader(handle, delimiter="\t") if draft["complete"] == "yes"]
+    folder = temp_dir / sample / "assemblies"
+    drafts = [draft for draft in drafts if (folder / f"{draft}.fasta").is_file()]
+    if not drafts:
+        return []
+    if folder.is_relative_to(outdir):
+        folder = folder.relative_to(outdir)
+    return [f"complete drafts in {folder}: {', '.join(drafts)}"]
 
 
 def medaka_statistics(path, contigs, emit):
@@ -130,17 +149,25 @@ def check_quality(row, chromosome_pieces, quality_check):
     warnings = []
     incomplete = False
     min_percent = quality_check["min_chromosome_percent"]
-    if min_percent and row["longest_contig_pct"] is not None:
-        incomplete = row["longest_contig_pct"] < min_percent
+    count = quality_check["chromosomes"]
+    if min_percent and row["chromosome_pct"] is not None:
+        incomplete = row["chromosome_pct"] < min_percent
         if incomplete:
-            warnings.append(f"longest contig is only {row['longest_contig_pct']}% of the genome size")
+            contigs = "longest contig is" if count == 1 else f"{count} longest contigs together are"
+            warnings.append(f"{contigs} only {row['chromosome_pct']}% of the genome size")
+    if int(row["contigs"]) < count:
+        warnings.append(f"fewer contigs than chromosomes: {row['contigs']} of {count}")
     complete_drafts = row.get("draft_assemblies_complete")
     if min_percent and complete_drafts is not None and complete_drafts < MIN_COMPLETE_DRAFTS:
         warnings.append(f"low support, complete drafts: {complete_drafts}")
+    if len(row.get("assemblers_used", ())) == 1:
+        warnings.append(f"all drafts are from one assembler ({', '.join(row['assemblers_used'])})")
     if chromosome_pieces and chromosome_pieces > 1:
-        warnings.append(f"longest sequence not fully resolved ({chromosome_pieces} pieces)")
+        warnings.append(f"{'longest sequence' if count == 1 else 'chromosome'} not fully resolved "
+                        f"({chromosome_pieces} pieces)")
     if not incomplete and row["chromosome_circular"] == "no":
-        warnings.append("longest contig is not circular")
+        warnings.append("longest contig is not circular" if count == 1 else
+                        f"not all of the {count} longest contigs are circular")
     if row["read_n50_bp"] is not None and row["read_n50_bp"] < quality_check["min_read_n50"]:
         warnings.append(f"short reads (N50 {row['read_n50_bp']} bp)")
     if row.get("medaka_warning_regions"):
@@ -152,14 +179,14 @@ def check_quality(row, chromosome_pieces, quality_check):
 def report_quality(path, rows, emit):
     """Write the short quality table and list the samples that need attention."""
     write_tsv(path, (
-        "sample", "status", "warnings", "genome_size_bp", "assembly_bp", "contigs", "longest_contig_pct",
+        "sample", "status", "warnings", "genome_size_bp", "assembly_bp", "contigs", "chromosome_pct",
         "chromosome_circular", "circular_contigs", "mean_coverage_x", "read_n50_bp", "drafts_used", "medaka_warning",
     ), rows)
     counts = {status: sum(row["status"] == status for row in rows)
               for status in ("OK", "WARNING", "INCOMPLETE", "FAILED")}
     emit("\nAssembly quality: " + ", ".join(f"{count} {status}" for status, count in counts.items() if count))
     for row in rows:
-        if row["status"] in ("WARNING", "INCOMPLETE"):
+        if row["status"] != "OK":
             emit(f"  {row['status']} {row['sample']}: {row['warnings']}")
     emit(f"Quality summary: {path}")
 
@@ -179,6 +206,7 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
     polishing = config["polishing"]["tool"]
     dcs_removal = config["dcs_removal"]["tool"]
     min_contig_length = config["contig_filter"]["min_length"]
+    chromosome_count = config["quality_check"]["chromosomes"]
     stats = {}
     if assemblies:
         command = ["seqkit", "stats", "--all", "--tabular", "--threads", str(threads),
@@ -227,12 +255,13 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
         }
         contigs = read_contigs(fasta)
         genome_size = read_genome_size(temp_dir / sample / "genome_size.txt", emit)
-        longest, chromosome_circular = max(contigs.values(), key=lambda contig: contig[0])
+        chromosomes = sorted(contigs.values(), key=lambda contig: contig[0], reverse=True)[:chromosome_count]
+        chromosome_bp = sum(length for length, _ in chromosomes)
         reads = read_table(results_per_sample / "1_quality_ont_reads" / "read_statistics.tsv", emit)
         row.update(
             genome_size_bp=genome_size,
-            longest_contig_pct=round(100 * longest / genome_size, 1) if genome_size else None,
-            chromosome_circular="yes" if chromosome_circular else "no",
+            chromosome_pct=round(100 * chromosome_bp / genome_size, 1) if genome_size else None,
+            chromosome_circular="yes" if all(circular for _, circular in chromosomes) else "no",
             circular_contigs=f"{sum(circular for _, circular in contigs.values())} of {len(contigs)}",
             read_n50_bp=int(reads[0]["N50"]) if reads else None,
         )
@@ -247,7 +276,8 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
             row.update(clusters=len(clusters), circular_clusters=circular, linear_clusters=linear,
                        other_clusters=len(clusters) - circular - linear)
             if clusters:
-                chromosome_pieces = max(clusters, key=lambda cluster: cluster.get("length") or 0).get("unitigs")
+                longest = sorted(clusters, key=lambda cluster: cluster.get("length") or 0, reverse=True)
+                chromosome_pieces = max(cluster.get("unitigs") or 0 for cluster in longest[:chromosome_count])
             depth_and_length = [(cluster.get("read_depth"), cluster.get("length")) for cluster in clusters]
             if depth_and_length and all(isinstance(depth, (int, float)) and isinstance(length, (int, float))
                                         and length > 0 for depth, length in depth_and_length):
@@ -255,6 +285,8 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
                                                  / sum(length for _, length in depth_and_length), 3)
         assembly_rows.append(row)
         status, warnings = check_quality(row, chromosome_pieces, config["quality_check"])
+        if status == "INCOMPLETE":
+            warnings += list_complete_drafts(outdir, temp_dir, sample)
         medaka_regions = row.get("medaka_warning_regions")
         quality_rows.append({
             **row, "status": status, "warnings": "; ".join(warnings) or "none",
@@ -262,8 +294,11 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
                             if {"draft_assemblies_used", "draft_assemblies_attempted"} <= set(row) else None),
             "medaka_warning": None if medaka_regions is None else "yes" if medaka_regions else "no",
         })
-    quality_rows += [{"sample": sample, "status": "FAILED", "warnings": "no final assembly, see the run log"}
-                     for sample in failed]
+    for sample in failed:
+        warnings = ["no final assembly, see the run log"]
+        if config["quality_check"]["min_chromosome_percent"]:
+            warnings += list_complete_drafts(outdir, temp_dir, sample)
+        quality_rows.append({"sample": sample, "status": "FAILED", "warnings": "; ".join(warnings)})
 
     summary = results_dir / "assembly_summary.tsv"
     write_tsv(summary, (
@@ -272,7 +307,7 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
         "mean_read_depth_x", "mean_coverage_x", "qc_pass_clusters", "qc_fail_clusters", "overall_clustering_score",
         "draft_assemblies_attempted", "draft_assemblies_successful", "draft_assemblies_failed",
         "failed_assembly_attempts", "dcs_contigs_removed", "short_contigs_removed",
-        "low_coverage_contigs_removed", "genome_size_bp", "longest_contig_pct", "chromosome_circular",
+        "low_coverage_contigs_removed", "genome_size_bp", "chromosome_pct", "chromosome_circular",
         "circular_contigs", "read_n50_bp", "draft_assemblies_complete", "draft_assemblies_used",
         "medaka_changes", "medaka_largest_indel_bp", "medaka_warning_regions", "assembly",
     ), assembly_rows)

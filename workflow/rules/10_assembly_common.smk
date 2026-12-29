@@ -5,6 +5,7 @@
 # Settings and input functions of the assembly rules.
 from assembly_selection import (
     SUPPORTED_ASSEMBLERS,
+    get_chromosome_settings,
     get_selected_assemblers,
     get_subsample_count,
 )
@@ -40,7 +41,7 @@ autocycler_subsets = tuple(f"{index:02d}" for index in range(1, subsample_count 
 
 
 quality_check = config.get("quality_check", {})
-min_chromosome_percent = float(quality_check.get("min_chromosome_percent", 80))
+chromosome_count, min_chromosome_percent = get_chromosome_settings(quality_check)
 draft_filter = select_tool(quality_check.get("draft_filter", "on"), "on") == "on"
 
 

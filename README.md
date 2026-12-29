@@ -1,10 +1,8 @@
 # Autocycler-smk
 
-**Version 0.4.0** ([changes](CHANGELOG.md))
+**Version 0.5.0** ([changes](CHANGELOG.md))
 
-**ONT-only bacterial genome assembly with Snakemake and Autocycler.**
-
-The workflow begins with demultiplexed Oxford Nanopore FASTQ files, keeps the longest and best reads of each sample, trims sequencing adapters, and builds a consensus genome from multiple long-read assembly attempts. Each sample is processed independently. By default, six assemblers run on two read subsets, and Autocycler reconciles the contigs of the complete drafts to recover chromosomes and plasmids. Medaka then polishes the consensus, and contigs that are short, have low coverage or belong to the ONT control strand DCS are removed. A quality table shows which assemblies are complete and which need a closer look. The assembler set and subset count are configurable, and each optional step can be switched off.
+**Autocycler-smk** is a Snakemake pipeline around [Autocycler](https://github.com/rrwick/Autocycler) for ONT-only bacterial genome assembly. It runs Autocycler unchanged and automates the steps before and after the consensus, **for one or many samples**. It includes fallbacks for failed assemblers, fragmented drafts and low read depth, and checks each genome for completeness, circularity and suspicious polishing changes.
 
 1. [Workflow overview](#1-workflow-overview)
 2. [Installation](#2-installation)
@@ -24,9 +22,9 @@ Each sample starts with demultiplexed ONT reads from one or more FASTQ files. Gi
 [![ONT workflow with genome size estimation, read filtering and adapter trimming, six parallel assemblers, draft filter, Autocycler consensus, Medaka polishing, DCS removal and contig filter](docs/figures/workflow.png)](docs/figures/workflow.svg?raw=true)
 
 1. **Prepare the reads.** Autocycler uses the supplied genome size or estimates it with Raven from a random read sample. Filtlong then keeps the best reads up to 100× depth and favours long reads, and Porechop_ABI trims adapters. Rasusa can randomly downsample the reads first, but is off by default. Switch the steps with `--downsampling`, `--filtering` and `--trimming`.
-2. **Generate draft assemblies.** Autocycler generates two read subsets by default. Each of the six assemblers in the figure processes both subsets, giving 12 draft attempts per sample. Use `--assemblers` and `--subsamples` to change this.
-3. **Build the consensus.** Fragmented drafts are left out: the longest contig of a draft must reach 80% of the genome size. Autocycler compresses the other drafts into a shared graph, groups similar contigs, then trims and resolves each cluster that passes quality checks. It combines the resolved graphs into the sample consensus and uses the prepared reads to estimate depth.
-4. **Export and check the final assembly.** By default, Medaka uses the prepared reads to polish the Autocycler consensus, and three kinds of contigs are removed before export: the ONT control strand DCS (phage lambda), contigs shorter than 1,000 bp, and contigs with a mean read coverage below 10×. Switch these steps off with `--medaka_polishing off`, `--dcs-removal off`, `--min-contig-length 0` and `--min-contig-coverage 0`. Each sample is then marked `OK`, `WARNING` or `INCOMPLETE` (see [section 4.7](#47-quality-check)).
+2. **Generate draft assemblies.** Autocycler generates two read subsets by default. Each of the six assemblers in the figure processes both subsets, giving 12 draft attempts per sample. Use `--assemblers` and `--subsamples` to change this. Use at least three assemblers if possible: drafts from only one assembler can share the same errors, and the sample then gets a warning.
+3. **Build the consensus.** Fragmented drafts are left out: the longest contig of a draft must reach 80% of the genome size. If fewer than two drafts reach it, all drafts are used. For species with two large chromosomes, such as *Vibrio*, use `--chromosomes 2`: the two longest contigs together must then reach 90%. Autocycler compresses the selected drafts into a shared graph, groups similar contigs, then trims and resolves each cluster that passes quality checks. It combines the resolved graphs into the sample consensus and uses the prepared reads to estimate depth.
+4. **Export and check the final assembly.** By default, Medaka uses the prepared reads to polish the Autocycler consensus, and three kinds of contigs are removed before export: the ONT control strand DCS (phage lambda), contigs shorter than 1,000 bp, and contigs with a mean read coverage below 10×. Switch these steps off with `--medaka_polishing off`, `--dcs-removal off`, `--min-contig-length 0` and `--min-contig-coverage 0`. Each sample is then marked `OK`, `WARNING`, `INCOMPLETE` or `FAILED` (see [section 4.7](#47-quality-check)). If there is no complete consensus but at least one draft is complete, the quality table shows where to find it.
 
 Final FASTAs are collected in `3_results_all_samples/0_final_assembly/`. The quality summary, assembly summary and sample status table are described in [Results and interpretation](#6-results-and-interpretation).
 
@@ -70,7 +68,7 @@ isolate_01,reads/isolate_01.fastq.gz,,2300000
 isolate_02,reads/isolate_02_part1.fastq.gz,reads/isolate_02_part2.fastq.gz,
 ```
 
-The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. A supplied size is also used to calculate the read depth for downsampling (see [section 4.1](#41-read-downsampling-adapter-trimming-and-filtering)). [`config/samples.csv`](config/samples.csv) is an example to copy.
+The required columns are `sample` and `nanopore`. Add `nanopore_2`, `nanopore_3` and further numbered columns to pool additional FASTQs for the same sample. Fill in the optional `genome_size` column with a known size in bases. Leave it blank to use `--genome-size`, the YAML fallback, or automatic estimation. The genome size determines how many reads are kept (see [section 4.1](#41-genome-size-and-read-preparation)). [`config/samples.csv`](config/samples.csv) is an example to copy.
 
 The optional `data_type` column defaults to `nanopore`. Rows labelled `nanopore` or `hybrid` are processed using their ONT reads. Relative FASTQ paths are resolved from the directory containing the CSV. Use unique sample IDs without path separators.
 
@@ -115,7 +113,15 @@ pixi run --locked autocycler-smk \
   -a flye raven myloasm -s 3
 ```
 
-This example schedules nine draft assemblies per sample. With the default settings, all six assemblers process two subsets, giving twelve draft assembly attempts per sample. The number of subsets must be at least two.
+This example schedules nine draft assemblies per sample. With the default settings, all six assemblers process two subsets, giving twelve draft assembly attempts per sample. The number of subsets must be at least two. Plassembler assembles only plasmids, so select at least one other assembler with it.
+
+If you use only one assembler, add subsets, for example `-a flye -s 4`. Autocycler needs at least two drafts that agree.
+
+For species with two large chromosomes, such as *Vibrio*, *Brucella* or *Burkholderia*, give the number of chromosomes. The setting applies to all samples of a run, so run species with different numbers separately.
+
+```bash
+pixi run --locked autocycler-smk -i vibrio.csv -o results_vibrio --chromosomes 2
+```
 
 ### 3.4 Select read preprocessing and polishing
 
@@ -248,7 +254,8 @@ snakemake --cores 4 --sdm conda --directory .test
 | `--dcs-removal {on,off}` | Remove contigs of the ONT control strand DCS (phage lambda) | on |
 | `--min-contig-length BP` | Remove shorter contigs from the final assembly. 0 keeps all contigs | 1000 |
 | `--min-contig-coverage X` | Remove contigs with a lower mean read coverage. 0 keeps all contigs | 10 |
-| `--min-chromosome-percent PCT` | Minimum length of the longest contig in % of the genome size, for drafts and final assemblies. 0 switches it off | 80 |
+| `--chromosomes N` | Number of large chromosomes of the species. With 2, the two longest contigs are checked together | 1 |
+| `--min-chromosome-percent PCT` | Minimum length of the chromosomes in % of the genome size, for drafts and final assemblies. 0 switches it off | 80, or 90 with two or more chromosomes |
 | `--configfile` | YAML file overriding the standard settings | Bundled `config/config.yaml` |
 | `--dry-run`, `--no-dry-run` | Preview the scheduled work | Disabled |
 | `--version` | Display the workflow version | |
@@ -342,7 +349,18 @@ Autocycler needs complete drafts, in which each replicon is one contig. Before t
 | 2 | The complete drafts, with a warning because the support is low |
 | 0 or 1 | All drafts, with a warning |
 
-Plassembler drafts are always used, because they contain only plasmids. The table `draft_assemblies.tsv` lists each draft, the length of its longest contig, and whether it was used. A plasmid that is present mainly in the fragmented drafts can lose support. To use all drafts, set `quality_check.draft_filter: "off"`. For species with two large chromosomes, such as *Vibrio*, set a lower limit with `--min-chromosome-percent`.
+Plassembler drafts are always used, because they contain only plasmids. The table `draft_assemblies.tsv` lists each draft, the length of its chromosomes in % of the genome size, and whether it was used. A plasmid that is present mainly in the fragmented drafts can lose support. To use all drafts, set `quality_check.draft_filter: "off"`.
+
+**Species with several large chromosomes.** With `--chromosomes 2`, the two longest contigs of a draft together must reach 90% of the genome size. The limit is stricter than for one chromosome, because a broken small chromosome changes the sum only a little. The lengths of the individual chromosomes are not needed. Change the limit with `--min-chromosome-percent`.
+
+The filter is the script [`filter_drafts.py`](workflow/scripts/filter_drafts.py). It needs only Python and also runs without the workflow, between the assemblers and `autocycler compress`:
+
+```bash
+python3 workflow/scripts/filter_drafts.py --genome_size 2300000 \
+  --out_dir complete_drafts assemblies/*.fasta > draft_assemblies.tsv
+```
+
+The selected drafts are copied to `complete_drafts/`. For species with two large chromosomes, add `--chromosomes 2`.
 
 The selected drafts are processed by the following Autocycler commands.
 
@@ -404,25 +422,33 @@ The wrapper checks each final assembly and writes the result to `quality_summary
 | Status | Meaning |
 |---|---|
 | `OK` | No warnings |
-| `WARNING` | The longest contig reaches 80% of the genome size, but there is at least one warning |
+| `WARNING` | The assembly reaches the minimum length, but there is at least one warning |
 | `INCOMPLETE` | The longest contig is shorter than 80% of the genome size. Do not use this assembly as a complete genome |
 | `FAILED` | The sample has no final assembly |
 
 | Warning | Setting under `quality_check` |
 |---|---|
 | Fewer than three complete drafts | `min_chromosome_percent` |
+| All drafts used for the consensus are from one assembler | |
 | The longest sequence is not fully resolved by Autocycler | |
 | The longest contig is not circular | |
+| The assembly has fewer contigs than chromosomes | `chromosomes` |
 | The read N50 is below 8 kb | `min_read_n50` |
 | Medaka made large or clustered changes | `medaka_indel_bp`, `medaka_clustered_changes` |
 
 The read N50 is calculated from the prepared reads. For linear chromosomes, the warning about circularity is expected.
 
+With `--chromosomes 2`, the two longest contigs together must reach 90% of the genome size, and both must be fully resolved and circular.
+
+**Complete drafts without a complete consensus.** Autocycler can fail even though a draft is complete, for example when the other drafts are fragmented. For samples that are `INCOMPLETE` or `FAILED`, the warnings therefore list the complete drafts and their folder. No other draft confirms them, so check a draft before you use it. It is neither polished nor filtered.
+
 ## 5. Configuration
 
 The defaults are defined in [`config/config.yaml`](config/config.yaml). The [configuration guide](config/README.md) describes the sample sheet, every setting and how relative paths are resolved.
 
-To change settings, edit `config/config.yaml`, or save only the values you want to change in your own YAML file and pass it with `--configfile`. Your file is merged with the defaults, and command-line options take precedence over both.
+To change settings, edit `config/config.yaml`, or save only the values you want to change in your own YAML file and pass it with `--configfile`. Your file is merged with the defaults, and command-line options take precedence over both. The flags of the Autocycler commands are changed in the same way, see [Own settings file](config/README.md#own-settings-file).
+
+Settings are checked before the run starts. For a misspelled name or a value outside its limits, the message shows the line and how to correct it.
 
 ```bash
 pixi run --locked autocycler-smk --configfile settings.yaml
@@ -511,8 +537,8 @@ Start with `quality_summary.tsv`. It has one short row per sample.
 | `status`, `warnings` | Result of the [quality check](#47-quality-check) and the reasons for it |
 | `genome_size_bp` | Supplied or estimated genome size |
 | `assembly_bp`, `contigs` | Length and number of contigs of the final assembly |
-| `longest_contig_pct` | Length of the longest contig in % of the genome size |
-| `chromosome_circular` | Whether the longest contig is circular |
+| `chromosome_pct` | Length of the longest contig in % of the genome size. With `--chromosomes 2`, of the two longest contigs together |
+| `chromosome_circular` | Whether the longest contig is circular. With `--chromosomes 2`, whether both are |
 | `circular_contigs` | Number of circular contigs in the final assembly |
 | `mean_coverage_x` | Mean coverage of the prepared reads |
 | `read_n50_bp` | N50 of the prepared reads |
@@ -526,7 +552,7 @@ The full table `assembly_summary.tsv` contains one row per successfully complete
 | `autocycler_assembly.yaml` | Total assembly length, number of unitigs, resolution status, and per-cluster length, topology and estimated read depth |
 | `clustering.tsv` and `clustering.yaml` | Support for candidate genomic components across the input draft assemblies and cluster QC results |
 | `read_statistics.tsv` | Number, total length and N50 of the prepared reads |
-| `draft_assemblies.tsv` | Longest contig of each draft in % of the genome size, and whether the draft was used |
+| `draft_assemblies.tsv` | Length of the chromosomes of each draft in % of the genome size, and whether the draft was used |
 | `joblog.tsv` | Assembler name, subset, exit code and directory of the assembly attempt |
 | `medaka_assembly.fasta` | Polished consensus, produced unless Medaka is off |
 | `medaka_changes.tsv` | Regions that Medaka changed, with a warning for large or clustered changes |

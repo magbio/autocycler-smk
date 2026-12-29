@@ -23,7 +23,9 @@ from snakemake.utils import update_config
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "workflow" / "scripts"))
 
-from assembly_selection import SUPPORTED_ASSEMBLERS, get_selected_assemblers, get_subsample_count, select_tool
+from assembly_selection import (SUPPORTED_ASSEMBLERS, get_chromosome_settings, get_selected_assemblers,
+                                get_subsample_count, select_tool)
+from check_settings import check_settings
 from report_results import list_main_software, save_versions, summarize_assemblies
 from sample_sheet import load_input_samples, parse_genome_size, write_sample_sheet
 
@@ -145,127 +147,148 @@ def archive_inputs(outdir, sample_sheet, samples, config, run_id):
     return config_path
 
 
+class HelpFormatter(argparse.RawTextHelpFormatter):
+    """Show each option once with its value, and start all descriptions in the same column."""
+
+    def __init__(self, prog):
+        super().__init__(prog, max_help_position=33, width=100)
+
+    def _format_action_invocation(self, action):
+        names = [name for name in action.option_strings if not name.startswith("--no-")]
+        value = "" if action.nargs == 0 else action.metavar or "|".join(action.choices or ())
+        if action.nargs == "+":
+            value += " ..."
+        indent = "" if len(names) > 1 else "    "
+        return f"{indent}{', '.join(names)} {value}".rstrip()
+
+
+class HelpParser(argparse.ArgumentParser):
+    def format_help(self):
+        # The description contains the usage, and self.usage is only for error messages.
+        usage, self.usage = self.usage, argparse.SUPPRESS
+        text = super().format_help()
+        self.usage = usage
+        bold = sys.stdout.isatty() and not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
+        return re.sub(r"^(\S.*):$", "\x1b[1m\\1\x1b[0m" if bold else r"\1", text, flags=re.MULTILINE)
+
+
 def main():
     with (PROJECT / "pixi.toml").open("rb") as handle:
         manifest = tomllib.load(handle)
     workflow_version = manifest["workspace"]["version"]
-    parser = argparse.ArgumentParser(
+    parser = HelpParser(
         prog="autocycler-smk",
         add_help=False,
-        formatter_class=argparse.RawTextHelpFormatter,
-        usage=("%(prog)s -i READS [READS ...] -o DIR [options]\n"
-               "       %(prog)s -i SAMPLES.csv -o DIR [options]\n"
-               "       %(prog)s --configfile YAML [options]"),
+        formatter_class=HelpFormatter,
+        usage=("%(prog)s -i reads.fastq.gz -o results [options]\n"
+               "       %(prog)s -i samples.csv -o results [options]\n"
+               "       %(prog)s --configfile my_settings.yaml [options]"),
         description=(f"autocycler-smk {workflow_version}\n"
-                     "Assemble bacterial genomes from Oxford Nanopore reads using Autocycler."),
-        epilog=("Examples with Pixi\n"
-                "  One sample from two FASTQs\n"
+                     "Bacterial genome assembly from Oxford Nanopore reads with Autocycler\n\n"
+                     "Usage:\n"
+                     "  autocycler-smk -i reads.fastq.gz -o results [options]     one sample\n"
+                     "  autocycler-smk -i samples.csv -o results [options]        many samples\n"
+                     "  autocycler-smk --configfile my_settings.yaml [options]    everything in one file\n\n"
+                     "Default values are shown in [brackets]."),
+        epilog=("Examples:\n"
+                "  Two FASTQ files of one sample\n"
                 "    pixi run --locked autocycler-smk -i part1.fq.gz part2.fq.gz -o results\n"
-                "  Multiple samples from a CSV\n"
-                "    pixi run --locked autocycler-smk -i samples.csv -o results\n"
-                "  One sample with a known genome size\n"
-                "    pixi run --locked autocycler-smk -i reads.fq.gz --genome-size 2300000 -o results\n"
-                "\nThe full execution log is saved in the output directory."),
+                "  Many samples with 32 cores\n"
+                "    pixi run --locked autocycler-smk -i samples.csv -o results -c 32\n"
+                "  Species with two chromosomes\n"
+                "    pixi run --locked autocycler-smk -i vibrio.csv -o results --chromosomes 2\n"
+                "  All settings in one file\n"
+                "    pixi run --locked autocycler-smk --configfile my_settings.yaml"),
     )
-    inputs_group = parser.add_argument_group("Input")
-    inputs_group.add_argument("-i", "--input", dest="inputs", type=Path, nargs="+", action="extend", metavar="FILE",
-                              help="One CSV with a row per sample, or FASTQs for one sample.\n"
-                                   "FASTQs are pooled. Accepts .fastq or .fq, optionally .gz.\n"
-                                   "The CSV requires sample and nanopore columns.")
-    inputs_group.add_argument("--samples", dest="inputs", type=Path, nargs="+", action="extend", help=argparse.SUPPRESS)
-    inputs_group.add_argument("--sample-name", metavar="NAME",
-                              help="Name for direct FASTQ input (default: first FASTQ basename)")
-    inputs_group.add_argument("--genome-size", type=int, metavar="BP",
-                              help="Known size in bp for samples without a CSV genome_size value.\n"
-                                   "By default, estimate each missing genome size with Raven.")
 
-    outputs_group = parser.add_argument_group("Output")
-    outputs_group.add_argument("-o", "--outdir", type=Path, metavar="DIR",
-                               help="Results directory (default: working_dir from config/config.yaml)")
-    outputs_group.add_argument("--temp-dir", type=Path, metavar="DIR",
-                               help="Retained working files (default: <outdir>/temp)")
+    files = parser.add_argument_group("Input and output")
+    files.add_argument("-i", "--input", dest="inputs", type=Path, nargs="+", action="extend", metavar="FILE",
+                       help="FASTQ files of one sample, or a CSV with many samples\n"
+                            "(CSV format: README, section 3.1)")
+    files.add_argument("--samples", dest="inputs", type=Path, nargs="+", action="extend", help=argparse.SUPPRESS)
+    files.add_argument("-o", "--outdir", type=Path, metavar="DIR",
+                       help="Results folder [working_dir in config.yaml]")
+    files.add_argument("--sample-name", metavar="NAME", help="Sample name for FASTQ input [name of the first file]")
+    files.add_argument("--genome-size", type=int, metavar="BP", help="Genome size in bp [estimated from the reads]")
+    files.add_argument("--temp-dir", type=Path, metavar="DIR", help="Folder for working files [<outdir>/temp]")
 
-    qc_group = parser.add_argument_group("Read preparation",
-                                        "The steps run in this order. Set further Filtlong options in\n"
-                                        "config/config.yaml under read_qc.filtlong.")
-    qc_group.add_argument("--downsampling", choices=("on", "off"),
-                          type=lambda value: "on" if value == "rasusa" else value,
-                          help="Randomly downsample deeply sequenced samples with Rasusa (default: off)")
-    qc_group.add_argument("--max-depth", type=float, metavar="X",
-                          help="Read depth that Rasusa keeps (default: 300). Also switches Rasusa on.")
-    qc_group.add_argument("--filtering", choices=("on", "off"),
-                          type=lambda value: "on" if value == "filtlong" else value,
-                          help="Filter reads with Filtlong, which favours long reads (default: on)")
-    qc_group.add_argument("--target-depth", type=float, metavar="X",
-                          help="Read depth that Filtlong keeps (default: 100)\n"
-                               "Use 0 to keep all reads that pass the length and quality limits.")
-    qc_group.add_argument("--trimming", choices=("on", "off"),
-                          type=lambda value: "on" if value == "porechop_abi" else value,
-                          help="Trim adapters with Porechop_ABI (default: on)")
-    qc_group.add_argument("--trim-threads", type=int, help=argparse.SUPPRESS)
-    qc_group.add_argument("--trim-args", help=argparse.SUPPRESS)
-    qc_group.add_argument("--filter-min-mean-q", type=float, help=argparse.SUPPRESS)
-    qc_group.add_argument("--filter-min-length", type=int, help=argparse.SUPPRESS)
-    qc_group.add_argument("--filter-keep-percent", type=float, help=argparse.SUPPRESS)
-    qc_group.add_argument("--filter-length-weight", type=float, help=argparse.SUPPRESS)
-    qc_group.add_argument("--filter-threads", type=int, help=argparse.SUPPRESS)
+    settings = parser.add_argument_group("Settings file")
+    settings.add_argument("--configfile", type=Path, metavar="YAML",
+                          help="Your own settings, including Autocycler flags\n"
+                               "(see config/README.md)")
 
-    assembly_group = parser.add_argument_group("Assembly and subsampling")
-    assembly_group.add_argument("-a", "--assemblers", nargs="+", action="extend", choices=SUPPORTED_ASSEMBLERS,
-                                metavar="TOOL", help="Select assemblers (default: all six)\n"
-                                + ", ".join(SUPPORTED_ASSEMBLERS))
-    assembly_group.add_argument("-s", "--subsamples", type=int, metavar="N",
-                                help="Number of read subsets per assembler (default: 2, minimum: 2)")
+    reads = parser.add_argument_group("1. Read preparation")
+    reads.add_argument("--downsampling", choices=("on", "off"),
+                       type=lambda value: "on" if value == "rasusa" else value,
+                       help="Pick reads at random with Rasusa [off]")
+    reads.add_argument("--max-depth", type=float, metavar="X",
+                       help="Depth that Rasusa keeps, also switches it on [300]")
+    reads.add_argument("--filtering", choices=("on", "off"),
+                       type=lambda value: "on" if value == "filtlong" else value,
+                       help="Keep the longest and best reads with Filtlong [on]")
+    reads.add_argument("--target-depth", type=float, metavar="X",
+                       help="Depth that Filtlong keeps, 0 = no limit [100]")
+    reads.add_argument("--trimming", choices=("on", "off"),
+                       type=lambda value: "on" if value == "porechop_abi" else value,
+                       help="Trim adapters with Porechop_ABI [on]")
+    reads.add_argument("--trim-threads", type=int, help=argparse.SUPPRESS)
+    reads.add_argument("--trim-args", help=argparse.SUPPRESS)
+    reads.add_argument("--filter-min-mean-q", type=float, help=argparse.SUPPRESS)
+    reads.add_argument("--filter-min-length", type=int, help=argparse.SUPPRESS)
+    reads.add_argument("--filter-keep-percent", type=float, help=argparse.SUPPRESS)
+    reads.add_argument("--filter-length-weight", type=float, help=argparse.SUPPRESS)
+    reads.add_argument("--filter-threads", type=int, help=argparse.SUPPRESS)
 
-    polishing_group = parser.add_argument_group("Consensus polishing")
-    polishing_group.add_argument("--medaka_polishing", choices=("on", "off"),
-                                 help="Polish the Autocycler consensus with Medaka (default: on)")
-    polishing_group.add_argument("--medaka-polishing", choices=("on", "off"), help=argparse.SUPPRESS)
-    polishing_group.add_argument("--polishing", dest="medaka_polishing", choices=("on", "off"),
-                                 type=lambda value: "on" if value == "medaka" else value, help=argparse.SUPPRESS)
-    polishing_group.add_argument("--medaka-model", help=argparse.SUPPRESS)
-    polishing_group.add_argument("--medaka-threads", type=int, help=argparse.SUPPRESS)
-    polishing_group.add_argument("--medaka-args", help=argparse.SUPPRESS)
+    assembly = parser.add_argument_group("2. Assembly")
+    assembly.add_argument("-a", "--assemblers", nargs="+", action="extend", choices=SUPPORTED_ASSEMBLERS,
+                          metavar="TOOL", help="Assemblers to run [all six]\n" + " ".join(SUPPORTED_ASSEMBLERS))
+    assembly.add_argument("-s", "--subsamples", type=int, metavar="N",
+                          help="Read subsets per assembler, at least 2 [2]")
 
-    dcs_group = parser.add_argument_group("Control strand removal")
-    dcs_group.add_argument("--dcs-removal", choices=("on", "off"),
+    finishing = parser.add_argument_group("3. Polishing and contig filter")
+    finishing.add_argument("--medaka_polishing", choices=("on", "off"), help="Polish the consensus with Medaka [on]")
+    finishing.add_argument("--medaka-polishing", choices=("on", "off"), help=argparse.SUPPRESS)
+    finishing.add_argument("--polishing", dest="medaka_polishing", choices=("on", "off"),
+                           type=lambda value: "on" if value == "medaka" else value, help=argparse.SUPPRESS)
+    finishing.add_argument("--medaka-model", help=argparse.SUPPRESS)
+    finishing.add_argument("--medaka-threads", type=int, help=argparse.SUPPRESS)
+    finishing.add_argument("--medaka-args", help=argparse.SUPPRESS)
+    finishing.add_argument("--dcs-removal", choices=("on", "off"),
                            type=lambda value: "on" if value == "minimap2" else value,
-                           help="Remove contigs of the ONT control strand DCS (phage lambda) (default: on)")
+                           help="Remove the ONT control strand (DCS) [on]")
+    finishing.add_argument("--min-contig-length", type=int, metavar="BP",
+                           help="Remove shorter contigs, 0 = keep all [1000]")
+    finishing.add_argument("--min-contig-coverage", type=float, metavar="X",
+                           help="Remove contigs with lower coverage, 0 = keep all [10]")
 
-    filter_group = parser.add_argument_group("Contig filter")
-    filter_group.add_argument("--min-contig-length", type=int, metavar="BP",
-                              help="Remove shorter contigs from the final assembly (default: 1000)\n"
-                                   "Use 0 to keep all contigs.")
-    filter_group.add_argument("--min-contig-coverage", type=float, metavar="X",
-                              help="Remove contigs with a lower mean read coverage (default: 10)\n"
-                                   "Use 0 to keep all contigs.")
+    quality = parser.add_argument_group("4. Quality check")
+    quality.add_argument("--chromosomes", type=int, metavar="N",
+                         help="Large chromosomes of the species, 2 for Vibrio [1]")
+    quality.add_argument("--min-chromosome-percent", type=float, metavar="PCT",
+                         help="Minimum chromosome length in %% of the genome size,\n"
+                              "0 = off [80, or 90 with two or more chromosomes]")
 
-    quality_group = parser.add_argument_group("Quality check")
-    quality_group.add_argument("--min-chromosome-percent", type=float, metavar="PCT",
-                               help="Minimum length of the longest contig, in %% of the genome size (default: 80)\n"
-                                    "Shorter drafts are left out, and shorter final assemblies are marked\n"
-                                    "INCOMPLETE. Use 0 to switch this off.")
-
-    execution_group = parser.add_argument_group("Execution settings")
-    execution_group.add_argument("-c", "--cores", type=int, metavar="N", help="Total CPU cores (default: 16)")
-    execution_group.add_argument("--dry-run", action=argparse.BooleanOptionalAction, default=None,
-                                 help="Preview the scheduled jobs")
-    execution_group.add_argument("--configfile", type=Path, metavar="YAML",
-                                 help="Override workflow and assembler settings using a configuration file")
-
-    information_group = parser.add_argument_group("Information")
-    information_group.add_argument("-h", "--help", action="help", help="Show this help message and exit")
-    information_group.add_argument("--version", action="version", version=f"%(prog)s {workflow_version}",
-                                   help="Show the workflow version and exit")
+    other = parser.add_argument_group("Other options")
+    other.add_argument("-c", "--cores", type=int, metavar="N", help="CPU cores [16]")
+    other.add_argument("--dry-run", action=argparse.BooleanOptionalAction, default=None,
+                       help="Show the planned steps without running them")
+    other.add_argument("--version", action="version", version=f"%(prog)s {workflow_version}", help="Show the version")
+    other.add_argument("-h", "--help", action="help", help="Show this help")
     if len(sys.argv) == 1:
         parser.print_help()
         return 0
     args = parser.parse_args()
 
     try:
-        config = load_config(PROJECT / "config" / "config.yaml")
-        if args.configfile:
-            update_config(config, load_config(args.configfile.expanduser().resolve()))
+        config = {}
+        for path in (PROJECT / "config" / "config.yaml", args.configfile):
+            if path is None:
+                continue
+            path = path.expanduser().resolve()
+            problems = check_settings(path, PROJECT / "workflow" / "schemas" / "config.schema.yaml")
+            if problems:
+                parser.exit(2, f"{problems}\n")
+            update_config(config, load_config(path))
         execution = config["execution"]
         execution.pop("save_log", None)
         for option in ("cores", "dry_run"):
@@ -338,10 +361,10 @@ def main():
         quality_check = config["quality_check"]
         if args.min_chromosome_percent is not None:
             quality_check["min_chromosome_percent"] = args.min_chromosome_percent
-        min_chromosome_percent = quality_check["min_chromosome_percent"]
-        if type(min_chromosome_percent) not in (int, float) or not 0 <= min_chromosome_percent <= 100:
-            raise ValueError("The minimum length of the longest contig (--min-chromosome-percent or "
-                             "quality_check.min_chromosome_percent) must be between 0 and 100")
+        if args.chromosomes is not None:
+            quality_check["chromosomes"] = args.chromosomes
+        chromosome_count, min_chromosome_percent = get_chromosome_settings(quality_check)
+        quality_check.update(chromosomes=chromosome_count, min_chromosome_percent=min_chromosome_percent)
         quality_check["draft_filter"] = select_tool(quality_check["draft_filter"], "on")
         if any(type(threads) is not int or threads < 1 for threads in (
             read_qc.get("porechop_threads", 16), read_qc["filtlong"].get("threads", 4),
@@ -425,7 +448,8 @@ def main():
         emit("Read filtering: " + ("off" if read_qc["filtering"] == "off" else "filtlong, " + (
             f"best reads up to {target_depth:g}x" if target_depth else "no depth limit")), log)
         emit(f"Adapter trimming: {read_qc['trimming']}", log)
-        emit("Minimum length of the longest contig: " + (
+        emit("Minimum length of the " + ("longest contig: " if chromosome_count == 1 else
+                                         f"{chromosome_count} longest contigs together: ") + (
             f"{min_chromosome_percent:g}% of the genome size" if min_chromosome_percent else "off"), log)
         emit(f"Consensus polishing: {polishing['tool']}", log)
         emit(f"DCS control strand removal: {dcs_removal['tool']}", log)

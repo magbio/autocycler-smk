@@ -201,7 +201,8 @@ rule autocycler_collect_assembly_status:
         """
 
 
-rule calculate_draft_statistics:
+# Autocycler needs complete drafts. The script also runs without the workflow, see README.md.
+rule select_draft_assemblies:
     input:
         fastas=expand(
             autocycler_fasta,
@@ -209,58 +210,30 @@ rule calculate_draft_statistics:
             subset=autocycler_subsets,
             allow_missing=True,
         ),
-    output:
-        table=str(autocycler_work / "assemblies" / "draft_statistics.tsv"),
-    log:
-        str(autocycler_logs / "draft_statistics.log"),
-    conda:
-        "../envs/read_qc.yaml"
-    shell:
-        "seqkit stats --tabular --basename {input.fastas:q} > {output.table:q} 2> {log:q}"
-
-
-# Autocycler needs complete drafts. A draft is complete when its longest contig reaches the
-# minimum share of the genome size. With fewer than two complete drafts, all drafts are used.
-# Plassembler drafts are always used, because they contain only plasmids.
-rule select_draft_assemblies:
-    input:
-        statistics=rules.calculate_draft_statistics.output.table,
         genome_size=genome_size_file,
+        script=workflow.source_path("../scripts/filter_drafts.py"),
     output:
         table=autocycler_draft_table,
     log:
         str(autocycler_logs / "select_draft_assemblies.log"),
     conda:
-        "../envs/autocycler.yaml"
+        "../envs/read_qc.yaml"
     params:
+        chromosomes=chromosome_count,
         min_percent=min_chromosome_percent,
-        filter=int(draft_filter),
+        report_only=[] if draft_filter else "--report_only",
     shell:
-        r"""
-        awk -F '\t' -v OFS='\t' -v size="$(cat {input.genome_size:q})" -v min={params.min_percent} \
-            -v filter={params.filter} '
-            NR > 1 {{
-                draft[NR] = $1; sub(/\.fasta$/, "", draft[NR])
-                contigs[NR] = $4; bases[NR] = $5; longest[NR] = $8
-                percent[NR] = 100 * $8 / size
-                plasmids[NR] = draft[NR] ~ /^plassembler_/
-                complete[NR] = !plasmids[NR] && $8 > 0 && percent[NR] >= min
-                total += complete[NR]
-            }}
-            END {{
-                print "draft", "contigs", "total_bp", "longest_contig_bp", "longest_contig_pct", "complete", "used"
-                for (i = 2; i <= NR; i++) {{
-                    used = contigs[i] > 0 && (complete[i] || plasmids[i] || !filter || total < 2)
-                    print draft[i], contigs[i], bases[i], longest[i], sprintf("%.1f", percent[i]), \
-                        (plasmids[i] ? "NA" : complete[i] ? "yes" : "no"), (used ? "yes" : "no")
-                }}
-            }}' {input.statistics:q} > {output.table:q} 2> {log:q}
+        """
+        python {input.script:q} --genome_size "$(cat {input.genome_size:q})" \
+            --chromosomes {params.chromosomes} --min_percent {params.min_percent} \
+            {params.report_only} {input.fastas:q} \
+            > {output.table:q} 2> {log:q}
         """
 
 
 rule autocycler_compress:
     input:
-        fastas=rules.calculate_draft_statistics.input.fastas,
+        fastas=rules.select_draft_assemblies.input.fastas,
         drafts=rules.select_draft_assemblies.output.table,
         joblog=rules.autocycler_collect_assembly_status.output,
     output:

@@ -97,7 +97,9 @@ autocycler:
 
 # Checks for fragmented or doubtful assemblies. They add warnings to quality_summary.tsv.
 quality_check:
-  min_chromosome_percent: 80    # Minimum length of the longest contig, in % of the genome size. 0 is off.
+  chromosomes: 1                # Number of large chromosomes of the species, for example 2 for Vibrio.
+  min_chromosome_percent: null  # Minimum length of the chromosomes, in % of the genome size. 0 is off.
+                                # null uses 80 for one chromosome, and 90 for two or more.
   draft_filter: "on"            # Leave out draft assemblies below min_chromosome_percent.
   min_read_n50: 8000            # Warn below this read N50. 0 is off.
   medaka_indel_bp: 50           # Warn when Medaka inserts or deletes at least this many bp at once. 0 is off.

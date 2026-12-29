@@ -35,6 +35,55 @@ Relative FASTQ paths start from the folder that contains the CSV.
 - In a settings file stored elsewhere and given with `--configfile`, they start from the folder of that file.
 - A relative `temp_dir` starts from `working_dir`.
 
+## Own settings file
+
+Write only the values that you want to change, with the same names and indentation as in `config.yaml`. This also applies to the flags of the Autocycler commands:
+
+```yaml
+autocycler:
+  cluster:
+    cutoff: 0.1
+  trim:
+    min_identity: 0.9
+  assemblers:
+    flye:
+      args: "--min-overlap 3000"
+```
+
+Save this for example as `my_settings.yaml` and add `--configfile my_settings.yaml` to the command. All other settings keep their defaults.
+
+The file can also contain the input and the results folder. It is then the only option that the command needs:
+
+```yaml
+input: samples.csv
+working_dir: results
+execution:
+  cores: 32
+autocycler:
+  selected_assemblers: [flye, raven]
+  cluster:
+    cutoff: 0.1
+```
+
+```bash
+pixi run --locked autocycler-smk --configfile my_settings.yaml
+```
+
+Relative paths are explained in [Paths](#paths-in-configyaml). Options given on the command line replace the values in the file.
+
+`autocycler-smk` checks `config.yaml` and your file before the run starts. A misspelled or repeated name, or a value outside its limits, stops the run, and the message shows the line and how to correct it:
+
+```text
+my_settings.yaml has 1 problem:
+
+Line 3: autocycler.cluster.cutof
+  Problem:  this setting does not exist
+  Correct:  did you mean "cutoff"?
+  Allowed:  cutoff, min_assemblies, max_contigs, manual
+```
+
+Plain Snakemake also checks names and values, but its message does not show the line, and it does not find names that are written twice. Extra arguments in `args` are not checked.
+
 ## Plassembler database
 
 Plassembler needs its PLSDB database. With Pixi, `pixi run --locked plassembler-db` installs it. With Conda, install Plassembler, download the database once and set `PLASSEMBLER_DB` before each run:
@@ -125,28 +174,29 @@ The configuration also exposes options in the locked Autocycler version for subs
 | `subsample.count` | 2 | Number of read subsets, at least two |
 | `subsample.min_read_depth` | 75 | Minimum subset read depth. Lowered automatically to 75% of the read depth for samples below 100×, but not below 25× |
 | `subsample.seed` | 0 | Seed for reproducible read downsampling and subsampling |
-| `compress.kmer` | 51 | Graph k-mer length |
+| `compress.kmer` | 51 | Graph k-mer length, an odd number from 11 to 501 |
 | `compress.max_contigs` | 25 | Maximum mean contig count per input assembly |
-| `cluster.cutoff` | 0.2 | Hierarchical clustering distance cutoff |
-| `cluster.min_assemblies` | null | Minimum number of supporting assemblies, automatic when null |
+| `cluster.cutoff` | 0.2 | Hierarchical clustering distance cutoff, above 0 and below 1 |
+| `cluster.min_assemblies` | null | Minimum number of supporting assemblies, at least 1, automatic when null |
 | `cluster.max_contigs` | 25 | Maximum mean contig count per input assembly |
 | `cluster.manual` | null | Optional comma-separated clustering tree node numbers |
-| `trim.min_identity` | 0.75 | Minimum identity for trimming alignments |
-| `trim.max_unitigs` | 5000 | Maximum unitigs used in overlap alignment |
-| `trim.mad` | 5.0 | Permitted cluster length variability in median absolute deviations |
-| `combine.depth_kmer` | 19 | K-mer length for estimating read depth |
+| `trim.min_identity` | 0.75 | Minimum identity for trimming alignments, from 0 to 1 |
+| `trim.max_unitigs` | 5000 | Maximum unitigs used in overlap alignment. 0 switches trimming off |
+| `trim.mad` | 5.0 | Permitted cluster length variability in median absolute deviations. 0 keeps contigs of any length |
+| `combine.depth_kmer` | 19 | K-mer length for estimating read depth, an odd number from 11 to 31 |
 
 ### Quality check
 
 | Configuration key | Default | Description |
 |---|---:|---|
-| `quality_check.min_chromosome_percent` | 80 | Minimum length of the longest contig, in % of the genome size. Shorter drafts are left out, and shorter final assemblies are marked `INCOMPLETE`. 0 switches both off |
+| `quality_check.chromosomes` | 1 | Number of large chromosomes of the species, for example 2 for *Vibrio*. With 2, the two longest contigs are checked together |
+| `quality_check.min_chromosome_percent` | `null` | Minimum length of the chromosomes, in % of the genome size. Shorter drafts are left out, and shorter final assemblies are marked `INCOMPLETE`. `null` uses 80 for one chromosome, and 90 for two or more. 0 switches both off |
 | `quality_check.draft_filter` | on | Leave out fragmented drafts before the consensus, or `"off"` to use all drafts |
 | `quality_check.min_read_n50` | 8000 | Warn when the N50 of the prepared reads is below this length in bp. 0 switches the warning off |
 | `quality_check.medaka_indel_bp` | 50 | Warn when Medaka inserts, deletes or replaces at least this many bp at once. 0 switches the warning off |
 | `quality_check.medaka_clustered_changes` | 10 | Warn when Medaka makes at least this many changes with at most 100 unchanged bases between them. 0 switches the warning off |
 
-For species with two large chromosomes, lower `min_chromosome_percent` to a value below the share of the larger chromosome.
+The number of chromosomes applies to all samples of a run. Run species with different numbers separately.
 
 ### Polishing
 

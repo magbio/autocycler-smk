@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.5.0 (2026-12-29)
+
+This version supports species with two large chromosomes, and gives clearer messages about doubtful samples. With the default settings, the draft filter selects the same drafts as in 0.4.0.
+
+### Added
+
+- Option `--chromosomes` for species with several large chromosomes, such as *Vibrio*. With 2, the draft filter and the quality check use the two longest contigs together, and both must be circular.
+- A warning when all drafts used for the consensus are from one assembler.
+- For samples that are `INCOMPLETE` or `FAILED`, the quality summary lists the complete drafts and their folder.
+- Settings are checked before the run starts. The message shows the line in the settings file and how to correct it.
+
+### Changed
+
+- The draft filter is now the script `workflow/scripts/filter_drafts.py`, which also runs without the workflow.
+- The default of `quality_check.min_chromosome_percent` is `null`. It uses 80% for one chromosome, as before, and 90% for two or more.
+- The column `longest_contig_pct` of `quality_summary.tsv`, `assembly_summary.tsv` and `draft_assemblies.tsv` is now called `chromosome_pct`.
+- Plassembler can no longer be the only assembler, because it assembles only plasmids.
+- The command-line help (`-h`) is shorter and follows the order of the workflow.
+- An unknown or repeated name in a settings file now stops the run. Before, such settings were ignored without a message.
+
+Continuing a 0.4.0 results folder keeps the reads and draft assemblies, and repeats the draft selection and all later steps.
+
 ## 0.4.0 (2026-12-28)
 
 This version changes how reads are selected, filters the draft assemblies before the consensus, and adds a quality summary.

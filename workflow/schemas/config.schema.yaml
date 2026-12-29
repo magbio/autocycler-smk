@@ -1,6 +1,7 @@
 $schema: "https://json-schema.org/draft/2020-12/schema"
 description: Settings of the autocycler-smk workflow
 type: object
+additionalProperties: false
 required: [input]
 properties:
   working_dir:
@@ -28,6 +29,7 @@ properties:
   execution:
     type: object
     description: Used by the autocycler-smk command.
+    additionalProperties: false
     properties:
       cores:
         type: integer
@@ -47,9 +49,13 @@ properties:
         type: boolean
         default: false
         description: Preview the scheduled jobs.
+      save_log:
+        deprecated: true
+        description: No longer used.
   read_qc:
     type: object
     description: Read downsampling, adapter trimming and filtering.
+    additionalProperties: false
     properties:
       downsampling:
         enum: [rasusa, "on", "off", true, false]
@@ -80,9 +86,13 @@ properties:
         exclusiveMinimum: 0
         default: 300
         description: Read depth that Rasusa keeps, when it is switched on.
+      assumed_genome_size:
+        deprecated: true
+        description: No longer used.
       filtlong:
         type: object
         description: Filtlong settings.
+        additionalProperties: false
         properties:
           min_mean_q:
             type: number
@@ -114,9 +124,13 @@ properties:
             minimum: 1
             default: 4
             description: Filtering and compression threads.
+          target_bases:
+            deprecated: true
+            description: No longer used.
   autocycler:
     type: object
     description: Draft assemblies and consensus.
+    additionalProperties: false
     properties:
       selected_assemblers:
         type: array
@@ -151,6 +165,7 @@ properties:
       genome_size:
         type: object
         description: Genome size estimation.
+        additionalProperties: false
         properties:
           bp:
             type: [integer, "null"]
@@ -169,6 +184,7 @@ properties:
       subsample:
         type: object
         description: Read subsets for the assemblers.
+        additionalProperties: false
         properties:
           count:
             type: integer
@@ -186,43 +202,51 @@ properties:
             description: Random seed.
       assemblers:
         type: object
-        description: Settings per assembler. Keys are the assembler names.
-        additionalProperties:
-          type: object
-          properties:
-            threads: {type: [integer, "null"], minimum: 1}
-            timeout: {type: [string, integer, "null"]}
-            args: {type: string}
-            min_depth_rel: {type: [number, "null"]}
-            min_depth_abs: {type: [number, "null"]}
-            cluster_weight: {type: integer}
-            consensus_weight: {type: integer}
+        description: Settings per assembler.
+        additionalProperties: false
+        properties:
+          plassembler: {$ref: "#/$defs/assembler"}
+          raven: {$ref: "#/$defs/assembler"}
+          myloasm: {$ref: "#/$defs/assembler"}
+          miniasm: {$ref: "#/$defs/assembler"}
+          flye: {$ref: "#/$defs/assembler"}
+          metamdbg: {$ref: "#/$defs/assembler"}
       compress:
         type: object
         description: autocycler compress.
+        additionalProperties: false
         properties:
           kmer:
             type: integer
+            minimum: 11
+            maximum: 501
+            not: {multipleOf: 2}
             default: 51
             description: K-mer length of the assembly graph.
           max_contigs:
             type: integer
+            minimum: 1
             default: 25
             description: Maximum mean number of contigs per assembly.
       cluster:
         type: object
         description: autocycler cluster.
+        additionalProperties: false
         properties:
           cutoff:
             type: number
+            exclusiveMinimum: 0
+            exclusiveMaximum: 1
             default: 0.2
             description: Clustering distance cutoff.
           min_assemblies:
             type: [integer, "null"]
+            minimum: 1
             default: null
             description: Minimum number of assemblies supporting a cluster. null sets it automatically.
           max_contigs:
             type: integer
+            minimum: 1
             default: 25
             description: Maximum mean number of contigs per assembly.
           manual:
@@ -232,42 +256,57 @@ properties:
       trim:
         type: object
         description: autocycler trim.
+        additionalProperties: false
         properties:
           min_identity:
             type: number
+            minimum: 0
+            maximum: 1
             default: 0.75
             description: Minimum alignment identity for trimming.
           max_unitigs:
             type: integer
+            minimum: 0
             default: 5000
             description: Maximum number of unitigs used in overlap alignment.
           mad:
             type: number
+            minimum: 0
             default: 5.0
             description: Permitted variability of cluster lengths, in median absolute deviations.
       combine:
         type: object
         description: autocycler combine.
+        additionalProperties: false
         properties:
           depth_kmer:
             type: integer
+            minimum: 11
+            maximum: 31
+            not: {multipleOf: 2}
             default: 19
             description: K-mer length for read depth estimates.
   quality_check:
     type: object
     description: Checks for fragmented or doubtful assemblies.
+    additionalProperties: false
     properties:
+      chromosomes:
+        type: integer
+        minimum: 1
+        default: 1
+        description: Number of large chromosomes of the species. With 2, the two longest contigs are checked together.
       min_chromosome_percent:
-        type: number
+        type: [number, "null"]
         minimum: 0
         maximum: 100
-        default: 80
-        description: Minimum length of the longest contig, in percent of the genome size. 0 switches the check and the draft filter off.
+        default: null
+        description: Minimum length of the chromosomes, in percent of the genome size. null uses 80 for one chromosome and 90 for two or more. 0 switches the check and the draft filter off.
       draft_filter:
         enum: ["on", "off", true, false]
         type: [string, boolean]
         default: "on"
-        description: Leave out draft assemblies whose longest contig is below min_chromosome_percent.
+        description: Leave out draft assemblies whose chromosomes are below min_chromosome_percent.
       min_read_n50:
         type: integer
         minimum: 0
@@ -286,6 +325,7 @@ properties:
   polishing:
     type: object
     description: Consensus polishing.
+    additionalProperties: false
     properties:
       tool:
         enum: [medaka, "on", "off", true, false]
@@ -295,6 +335,7 @@ properties:
       medaka:
         type: object
         description: Medaka settings.
+        additionalProperties: false
         properties:
           model:
             type: string
@@ -312,6 +353,7 @@ properties:
   dcs_removal:
     type: object
     description: Removal of the ONT DNA control strand (DCS, phage lambda) from the assembly.
+    additionalProperties: false
     properties:
       tool:
         enum: [minimap2, "on", "off", true, false]
@@ -327,6 +369,7 @@ properties:
   contig_filter:
     type: object
     description: Length and coverage filter for the final assembly.
+    additionalProperties: false
     properties:
       min_length:
         type: integer
@@ -338,3 +381,42 @@ properties:
         minimum: 0
         default: 10
         description: Remove contigs with a lower mean read coverage. 0 keeps all contigs.
+  samples:
+    type: [string, array]
+    deprecated: true
+    description: Earlier name of input.
+  run_id:
+    type: string
+    readOnly: true
+    description: Set by the autocycler-smk command.
+$defs:
+  assembler:
+    type: object
+    description: Settings of one assembler.
+    additionalProperties: false
+    properties:
+      threads:
+        type: [integer, "null"]
+        minimum: 1
+        default: null
+        description: Threads. null uses threads_per_assembly.
+      timeout:
+        type: [string, integer, "null"]
+        default: null
+        description: Time limit. null uses assembly_timeout.
+      args:
+        type: string
+        default: ""
+        description: Additional arguments for the assembler.
+      min_depth_rel:
+        type: [number, "null"]
+        description: Overrides the common min_depth_rel.
+      min_depth_abs:
+        type: [number, "null"]
+        description: Overrides the common min_depth_abs.
+      cluster_weight:
+        type: integer
+        description: Weight of the contigs in autocycler cluster.
+      consensus_weight:
+        type: integer
+        description: Weight of the contigs in the consensus.

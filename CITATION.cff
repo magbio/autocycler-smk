@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this pipeline, please cite it as below. Please also cite Autocycler, which builds the consensus assemblies."
+type: software
+title: "autocycler-smk: a Snakemake pipeline for bacterial genome assembly from Oxford Nanopore reads with Autocycler"
+authors:
+  - family-names: Abdel-Glil
+    given-names: Mostafa
+version: 0.5.0
+date-released: 2026-12-29
+license: BSD-3-Clause
+repository-code: https://github.com/magbio/autocycler-smk
+keywords:
+  - bacterial genome assembly
+  - Oxford Nanopore
+  - Autocycler
+  - Snakemake
+references:
+  - type: article
+    title: "Autocycler: long-read consensus assembly for bacterial genomes"
+    authors:
+      - family-names: Wick
+        given-names: Ryan R.
+        orcid: https://orcid.org/0000-0001-8349-0778
+      - family-names: Howden
+        given-names: Benjamin P.
+      - family-names: Stinear
+        given-names: Timothy P.
+    journal: Bioinformatics
+    volume: 41
+    issue: 9
+    year: 2025
+    doi: 10.1093/bioinformatics/btaf474

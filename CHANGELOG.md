@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 (2027-01-01)
+
+This version adds one Excel file with all tables and a summary of the Medaka corrections. The assemblies are the same as with 0.5.0.
 
 ### Added
 

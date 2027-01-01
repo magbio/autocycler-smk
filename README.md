@@ -1,6 +1,6 @@
 # Autocycler-smk
 
-**Version 0.5.0** ([changes](CHANGELOG.md))
+**Version 0.5.1** ([changes](CHANGELOG.md))
 
 **Autocycler-smk** is a Snakemake pipeline around [Autocycler](https://github.com/rrwick/Autocycler) for ONT-only bacterial genome assembly. It runs Autocycler unchanged and automates the steps before and after the consensus, **for one or many samples**. It includes fallbacks for failed assemblers, fragmented drafts and low read depth, and checks each genome for completeness, circularity and suspicious polishing changes.
 

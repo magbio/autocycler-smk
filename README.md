@@ -224,7 +224,7 @@ snakemake --cores 16 --sdm conda --dry-run
 snakemake --cores 16 --sdm conda
 ```
 
-Snakemake loads [`profiles/default`](profiles/default/config.yaml) automatically. The wrapper adds the run log, sample status table, quality and assembly summaries and version reports, which plain Snakemake runs do not produce.
+Snakemake loads [`profiles/default`](profiles/default/config.yaml) automatically. The wrapper adds the run log, sample status table, quality and assembly summaries, Excel file and version reports, which plain Snakemake runs do not produce.
 
 To check an installation, run the small simulated test case with Pixi or with Conda. The results appear in `.test/results/`. Both Plassembler attempts fail in this test because the simulated 60 kb genome is too small to be recognised as a chromosome. The other assemblers and the final assembly should succeed.
 
@@ -505,6 +505,7 @@ results/
 ├── 3_results_all_samples/
 │   ├── 0_final_assembly/
 │   │   └── <sample>.fasta
+│   ├── autocycler-smk_summary.xlsx  # all tables in one Excel file
 │   ├── quality_summary.tsv
 │   ├── assembly_summary.tsv
 │   ├── medaka_summary.tsv            # unless Medaka is off
@@ -532,7 +533,18 @@ With `--temp-dir` set, the working files appear under the supplied directory in 
 
 Use `3_results_all_samples/0_final_assembly/<sample>.fasta` for downstream genomic analyses. The final FASTA contains the Medaka-polished consensus by default, or the Autocycler consensus when polishing is off, without the contigs removed by the [contig filter](#46-contig-filter). Inspect the associated Autocycler GFA to examine graph topology, especially when consensus components remain unresolved.
 
-Start with `quality_summary.tsv`. It has one short row per sample.
+`autocycler-smk_summary.xlsx` contains the tables of all samples in one Excel file. Each sheet has the name of its table:
+
+| Sheet | Content |
+|---|---|
+| `quality_summary`, `assembly_summary` | One row per sample, described below |
+| `medaka_summary`, `medaka_changes` | Corrections of Medaka, unless Medaka is off |
+| `draft_assemblies`, `coverage_per_contig`, `read_statistics` | The tables of this name from the folders of all successful samples |
+| `software_versions`, `installed_packages` | [Software versions](#65-input-archive-and-software-versions) of this run |
+
+Every run writes the file again, so close it in Excel before you start a run with the same output directory.
+
+Start with `quality_summary.tsv`, or the first sheet of the Excel file. It has one short row per sample.
 
 | Column | Content |
 |---|---|
@@ -604,7 +616,7 @@ Snakemake displays color in interactive terminals. Set `NO_COLOR=1` to disable S
 
 Every wrapper invocation archives the ONT sample list with absolute read paths and the effective `config.yaml` together in `1_input_samples/<run_id>/`. When a CSV is supplied, the original is also archived as `samples_original.csv`. Direct FASTQ input generates the resolved sample list automatically. The workflow uses this archived configuration and resolved list. Each new invocation receives its own archive.
 
-The folder `3_results_all_samples/version/<run_id>/` contains two tables. `software_versions.tsv` lists the workflow, Pixi, Snakemake and the main tools selected for the run, each once. Steps that are switched off and assemblers that are not selected are left out. `installed_packages.tsv` is the full package inventory of the execution environments, including the Medaka environment when polishing is on or the environment is installed. Package versions and builds are taken from the installed environments. Each version folder describes the environment of that invocation, including dry runs and resumed executions. Earlier runs retain their own version reports.
+The folder `3_results_all_samples/version/<run_id>/` contains two tables. `software_versions.tsv` lists the workflow, Pixi, Snakemake and the main tools selected for the run, each once. When Snakemake installs the tools with Conda, it lists Conda instead of Pixi, and the column `environment` gives the name of the file in [`workflow/envs/`](workflow/envs). Steps that are switched off and assemblers that are not selected are left out. `installed_packages.tsv` is the full package inventory of the execution environments, including the Medaka environment when polishing is on or the environment is installed. Package versions and builds are taken from the installed environments. Each version folder describes the environment of that invocation, including dry runs and resumed executions. Earlier runs retain their own version reports.
 
 ## 7. Workflow diagrams
 

@@ -5,6 +5,11 @@
 ### Added
 
 - `medaka_summary.tsv` counts the corrections of Medaka in each sample, and `medaka_changes.tsv` lists the changed regions of all samples. Both are in `3_results_all_samples/`.
+- `autocycler-smk_summary.xlsx` in `3_results_all_samples/` contains the tables of all samples in one Excel file, one sheet per table. It needs the new package `openpyxl`.
+
+### Fixed
+
+- `software_versions.tsv` and `installed_packages.tsv` now also contain the tools that Snakemake installs with Conda. Before, their versions were `NA`.
 
 ## 0.5.0 (2026-12-29)
 

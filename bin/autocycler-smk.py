@@ -26,7 +26,7 @@ sys.path.insert(0, str(PROJECT / "workflow" / "scripts"))
 from assembly_selection import (SUPPORTED_ASSEMBLERS, get_chromosome_settings, get_selected_assemblers,
                                 get_subsample_count, select_tool)
 from check_settings import check_settings
-from report_results import list_main_software, save_versions, summarize_assemblies
+from report_results import list_main_software, save_excel, save_versions, summarize_assemblies
 from sample_sheet import load_input_samples, parse_genome_size, write_sample_sheet
 
 
@@ -465,6 +465,7 @@ def main():
             for sample, paths in missing.items():
                 emit(f"Skipping {sample}: input FASTQ missing: {', '.join(paths)}", log)
         returncode = execute(command, log) if active else 1
+        summarized = False
         if not args.dry_run:
             successful = {sample for sample in active if sample not in missing
                           and nonempty(targets[sample]) and completed_in_run(completions[sample], run_id)}
@@ -477,6 +478,7 @@ def main():
                                                        if sample in successful},
                                      [sample for sample in samples if sample not in successful],
                                      args.cores, config, lambda message: emit(message, log), log)
+                summarized = True
             except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                 if isinstance(error, subprocess.CalledProcessError):
                     emit(f"Could not summarize assemblies: seqkit stats failed with exit code {error.returncode}", log)
@@ -487,15 +489,24 @@ def main():
                 returncode = returncode or 1
         elif missing:
             returncode = returncode or 1
+        version_dir = results_dir / "version" / run_id
         try:
             estimate_genome_size = genome_size_settings["bp"] is None and any(
                 samples[sample].genome_size is None for sample in active)
-            save_versions(results_dir / "version" / run_id, manifest, lambda message: emit(message, log),
+            save_versions(version_dir, outdir, manifest, lambda message: emit(message, log),
                           list_main_software(config, estimate_genome_size),
                           medaka_selected=polishing['tool'] == 'medaka')
         except (OSError, ValueError, KeyError) as error:
             emit(f"Could not save version report: {error}", log)
             returncode = returncode or 1
+        if summarized:
+            try:
+                save_excel(results_dir / "autocycler-smk_summary.xlsx", outdir,
+                           [sample for sample in samples if sample in successful], version_dir,
+                           polishing['tool'] == 'medaka', lambda message: emit(message, log))
+            except (OSError, ValueError) as error:
+                emit(f"Could not write the Excel file (is it open in Excel?): {error}", log)
+                returncode = returncode or 1
         emit(f"Finished: {datetime.now().astimezone().isoformat()} "
              f"(elapsed {monotonic() - start_clock:.1f} s, exit code {returncode})", log)
     return returncode

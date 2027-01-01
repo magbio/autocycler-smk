@@ -1,11 +1,15 @@
 import csv
 import json
+import os
+import re
 import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 import yaml
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 
 # Packages that provide each assembler.
@@ -21,6 +25,18 @@ ASSEMBLER_PACKAGES = {
 
 # Fewer complete draft assemblies than this give a warning.
 MIN_COMPLETE_DRAFTS = 3
+
+
+# Tables in the folder of each sample that are joined in the Excel file.
+SAMPLE_TABLES = {
+    "draft_assemblies": "2_autocycler_assembly_ont/draft_assemblies.tsv",
+    "coverage_per_contig": "4_contig_filter/coverage_per_contig.tsv",
+    "read_statistics": "1_quality_ont_reads/read_statistics.tsv",
+}
+
+
+# Columns that stay text in the Excel file. As numbers, sample 001 would become 1, and version 1.20 would become 1.2.
+TEXT_COLUMNS = {"sample", "contig", "software", "version", "build"}
 
 
 def write_tsv(path, fields, rows):
@@ -360,43 +376,116 @@ def list_main_software(config, estimate_genome_size):
     return list(dict.fromkeys(software))
 
 
-def save_versions(directory, manifest, emit, software, medaka_selected=False):
+def find_environments(outdir, medaka_selected):
+    """Return the folders of the software environments, and whether Snakemake created them with Conda."""
+    prefix = Path(sys.prefix)
+    # With Pixi, the tools are in the same environment as Snakemake.
+    if any((prefix / "conda-meta").glob("autocycler-[0-9]*.json")):
+        environments = {"default": prefix, "porechop": prefix.parent / "porechop"}
+        medaka_prefix = prefix.parent / "medaka"
+        if medaka_selected or (medaka_prefix / "conda-meta").is_dir():
+            environments["medaka"] = medaka_prefix
+        return environments, False
+    # Next to each Conda environment, Snakemake keeps a copy of the file that describes it.
+    environments = {"default": prefix}
+    conda_prefix = Path(os.environ.get("SNAKEMAKE_CONDA_PREFIX") or outdir / ".snakemake" / "conda").expanduser()
+    copies = {copy.read_bytes(): copy.with_suffix("") for copy in conda_prefix.glob("*.yaml")}
+    for definition in sorted((Path(__file__).resolve().parents[1] / "envs").glob("*.yaml")):
+        if definition.read_bytes() in copies:
+            environments[definition.stem] = copies[definition.read_bytes()]
+    return environments, True
+
+
+def save_versions(directory, outdir, manifest, emit, software, medaka_selected=False):
     """Record the versions of the main tools, and of all packages in the execution environments."""
     directory.mkdir(parents=True, exist_ok=True)
     version_fields = ("environment", "software", "version", "build")
+    environments, with_conda = find_environments(outdir, medaka_selected)
     tools = [{"environment": "workflow", "software": "autocycler-smk",
               "version": manifest["workspace"]["version"]}]
+    installer = "conda" if with_conda else "pixi"
     try:
-        pixi = subprocess.run(["pixi", "--version"], capture_output=True, text=True, check=True, timeout=10)
-        tools.append({"environment": "host", "software": "pixi", "version": pixi.stdout.strip().removeprefix("pixi ")})
+        result = subprocess.run([installer, "--version"], capture_output=True, text=True, check=True, timeout=30)
+        tools.append({"environment": "host", "software": installer,
+                      "version": result.stdout.strip().removeprefix(f"{installer} ")})
     except (OSError, subprocess.SubprocessError) as error:
-        emit(f"Could not determine Pixi version: {error}")
-        tools.append({"environment": "host", "software": "pixi"})
+        emit(f"Could not determine the version of {installer}: {error}")
+        tools.append({"environment": "host", "software": installer})
 
-    prefix = Path(sys.prefix)
-    environments = {"default": prefix, "porechop": prefix.parent / "porechop"}
-    medaka_prefix = prefix.parent / "medaka"
-    if medaka_selected or (medaka_prefix / "conda-meta").is_dir():
-        environments["medaka"] = medaka_prefix
     packages = []
     for environment, environment_prefix in environments.items():
-        observed = False
         for metadata in sorted((environment_prefix / "conda-meta").glob("*.json")):
             try:
                 package = json.loads(metadata.read_text())
-                name = package["name"]
-                row = {"environment": environment, "software": name, "version": package["version"],
-                       "build": package.get("build")}
+                packages.append({"environment": environment, "software": package["name"],
+                                 "version": package["version"], "build": package.get("build")})
             except (OSError, ValueError, KeyError) as error:
                 emit(f"Could not read package metadata {metadata}: {error}")
-                continue
-            observed = True
-            packages.append(row)
-        if not observed:
-            emit(f"Installed package metadata unavailable for environment {environment}: {environment_prefix}")
 
     installed = {(row["environment"], row["software"]): row for row in packages}
-    tools += [installed.get(tool, {"environment": tool[0], "software": tool[1]}) for tool in software]
+    missing = []
+    for environment, name in software:
+        # With Conda, the tools of the default environment of Pixi are in two environments.
+        places = ("read_qc", "autocycler", "default") if with_conda and environment == "default" else (environment,)
+        row = next((installed[place, name] for place in places if (place, name) in installed), None)
+        if row is None:
+            missing.append(name)
+        tools.append(row or {"environment": environment, "software": name})
+    if missing:
+        emit(f"No installed version found for: {', '.join(missing)}")
     write_tsv(directory / "software_versions.tsv", version_fields, tools)
     write_tsv(directory / "installed_packages.tsv", version_fields, packages)
     emit(f"Software versions: {directory / 'software_versions.tsv'}")
+
+
+def excel_value(field, value):
+    """Return numbers as numbers, so that Excel can sort them, and everything else as text."""
+    if field not in TEXT_COLUMNS and re.fullmatch(r"-?[0-9]+(\.[0-9]+)?", value):
+        return float(value) if "." in value else int(value)
+    return value
+
+
+def add_sheet(workbook, name, files, emit):
+    """Add one table as a sheet. `files` maps each sample to its table, or None to a table of all samples."""
+    sheet = workbook.create_sheet(name)
+    widths = []
+    for sample, path in files.items():
+        if not path.is_file():
+            emit(f"Table unavailable for the Excel file: {path}")
+            continue
+        with path.open(newline="", encoding="utf-8") as handle:
+            fields, *rows = csv.reader(handle, delimiter="\t")
+        if "sample" not in fields and sample is not None:
+            fields, rows = ["sample", *fields], [[sample, *row] for row in rows]
+        if not widths:
+            sheet.append(fields)
+            widths = [len(field) for field in fields]
+        for row in rows:
+            sheet.append([excel_value(field, value) for field, value in zip(fields, row)])
+            widths = [max(width, len(value)) for width, value in zip(widths, row)]
+    if not widths:
+        workbook.remove(sheet)
+        return
+    for cell, width in zip(sheet[1], widths):
+        cell.font = Font(bold=True)
+        sheet.column_dimensions[cell.column_letter].width = min(width, 50) + 2
+    sheet.freeze_panes = "B2"
+
+
+def save_excel(path, outdir, samples, version_dir, medaka_selected, emit):
+    """Write all tables of a run to one Excel file, with one sheet per table."""
+    results_dir = outdir / "3_results_all_samples"
+    summaries = ["quality_summary", "assembly_summary"]
+    if medaka_selected:
+        summaries += ["medaka_summary", "medaka_changes"]
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    for name in summaries:
+        add_sheet(workbook, name, {None: results_dir / f"{name}.tsv"}, emit)
+    for name, table in SAMPLE_TABLES.items():
+        add_sheet(workbook, name, {sample: outdir / "2_results_per_sample" / sample / table for sample in samples},
+                  emit)
+    for name in ("software_versions", "installed_packages"):
+        add_sheet(workbook, name, {None: version_dir / f"{name}.tsv"}, emit)
+    workbook.save(path)
+    emit(f"All tables in one Excel file: {path}")

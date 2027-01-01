@@ -385,7 +385,7 @@ Medaka is on by default. It aligns the prepared ONT reads to the Autocycler cons
 - inserts, deletes or replaces 50 bp or more at once, or
 - makes 10 or more changes close together, with at most 100 unchanged bases between them.
 
-The polished assembly is still used. The table `medaka_changes.tsv` lists all changed regions with their position in the Autocycler consensus, and marks those with a warning. Compare them with `autocycler_assembly.fasta` before you use these regions.
+The polished assembly is still used. The table `medaka_changes.tsv` lists all changed regions with their position in the Autocycler consensus, and marks those with a warning. Compare them with `autocycler_assembly.fasta` before you use these regions. The tables `medaka_summary.tsv` and `medaka_changes.tsv` in `3_results_all_samples/` show the corrections of [all samples](#62-final-assemblies-and-metrics).
 
 To polish existing assemblies independently of the assembly workflow, supply a folder containing FASTAs named for the sample IDs and a CSV listing the corresponding ONT reads.
 
@@ -507,6 +507,8 @@ results/
 │   │   └── <sample>.fasta
 │   ├── quality_summary.tsv
 │   ├── assembly_summary.tsv
+│   ├── medaka_summary.tsv            # unless Medaka is off
+│   ├── medaka_changes.tsv            # unless Medaka is off
 │   └── version/
 │       └── <run_id>/
 │           ├── software_versions.tsv
@@ -546,6 +548,17 @@ Start with `quality_summary.tsv`. It has one short row per sample.
 | `medaka_warning` | Whether Medaka made large or clustered changes |
 
 The full table `assembly_summary.tsv` contains one row per successfully completed or verified sample. It combines SeqKit statistics from the exported FASTA with the Autocycler consensus and clustering metrics, including the selected polishing tool, assembly length, number of sequences, N50, L50, largest sequence, GC content, N bases, resolution status, cluster topology counts, length-weighted mean cluster read depth, mean read coverage, clustering score, successful or failed draft assembly attempts, the numbers of removed contigs, and the values of the quality check. The FASTA statistics describe the exported sequence, after polishing and contig removal. The graph and cluster metrics describe the preceding Autocycler consensus, so they still include the removed contigs. `mean_read_depth_x` is Autocycler's k-mer based estimate for the consensus, and `mean_coverage_x` is calculated from the reads mapped to the polished contigs. Individual cluster metrics are available in the corresponding per-sample `autocycler_assembly.yaml`. Missing source metadata is recorded as `NA`.
+
+Two tables show the corrections of Medaka in the final assemblies of all samples. `medaka_summary.tsv` has one row per sample, also for samples without corrections:
+
+| Column | Content |
+|---|---|
+| `substitutions`, `insertions`, `deletions` | Number of corrections of each type. An insertion or deletion of several bases counts once |
+| `largest_indel_bp` | Length of the longest insertion or deletion |
+| `changed_regions` | Number of regions with corrections. Corrections with at most 100 unchanged bases between them belong to the same region |
+| `warning_regions` | Number of regions with a [warning](#45-medaka-consensus-polishing) |
+
+`medaka_changes.tsv` lists each region with its contig and its position in the Autocycler consensus. `replaced_bp` is the length of a sequence that differs so much that single corrections cannot be counted.
 
 | Output | Interpretation |
 |---|---|

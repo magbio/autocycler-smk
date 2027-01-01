@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `medaka_summary.tsv` counts the corrections of Medaka in each sample, and `medaka_changes.tsv` lists the changed regions of all samples. Both are in `3_results_all_samples/`.
+
 ## 0.5.0 (2026-12-29)
 
 This version supports species with two large chromosomes, and gives clearer messages about doubtful samples. With the default settings, the draft filter selects the same drafts as in 0.4.0.

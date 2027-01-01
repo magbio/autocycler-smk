@@ -136,12 +136,33 @@ def medaka_statistics(path, contigs, emit):
     if regions is None:
         return {}
     regions = [region for region in regions if region["contig"] in contigs]
+    counts = {kind: sum(int(region[kind]) for region in regions)
+              for kind in ("substitutions", "insertions", "deletions")}
     return {
-        "medaka_changes": sum(int(region[kind]) for region in regions
-                              for kind in ("substitutions", "insertions", "deletions")),
+        **counts,
+        "medaka_changes": sum(counts.values()),
         "medaka_largest_indel_bp": max((int(region["largest_indel_bp"]) for region in regions), default=0),
         "medaka_warning_regions": sum(region["warning"] == "yes" for region in regions),
+        "medaka_regions": regions,
     }
+
+
+def report_medaka_changes(results_dir, rows, emit):
+    """Write the corrections of Medaka in all samples: one row per sample, and one row per changed region."""
+    summary = results_dir / "medaka_summary.tsv"
+    write_tsv(summary, (
+        "sample", "substitutions", "insertions", "deletions", "largest_indel_bp", "changed_regions", "warning_regions",
+    ), [{
+        **row,
+        "largest_indel_bp": row.get("medaka_largest_indel_bp"),
+        "changed_regions": len(row["medaka_regions"]) if "medaka_regions" in row else None,
+        "warning_regions": row.get("medaka_warning_regions"),
+    } for row in rows])
+    write_tsv(results_dir / "medaka_changes.tsv", (
+        "sample", "contig", "start", "end", "substitutions", "insertions", "deletions", "largest_indel_bp",
+        "replaced_bp", "warning",
+    ), [{"sample": row["sample"], **region} for row in rows for region in row.get("medaka_regions", ())])
+    emit(f"Medaka summary: {summary}")
 
 
 def check_quality(row, chromosome_pieces, quality_check):
@@ -313,6 +334,8 @@ def summarize_assemblies(outdir, temp_dir, assemblies, failed, threads, config, 
     ), assembly_rows)
     report_quality(results_dir / "quality_summary.tsv", quality_rows, emit)
     emit(f"Assembly summary: {summary}")
+    if polishing != "off":
+        report_medaka_changes(results_dir, assembly_rows, emit)
 
 
 def list_main_software(config, estimate_genome_size):
